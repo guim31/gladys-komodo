@@ -158,9 +158,12 @@ export class KomodoClient {
       });
     } catch (err) {
       const reason = String(err?.cause?.code ?? err?.name ?? 'error');
-      const kind = /CERT|SELF_SIGNED|TLS|SSL/i.test(reason)
-        ? ERROR_KINDS.TLS
-        : ERROR_KINDS.UNREACHABLE;
+      // https:// on the plain HTTP port answers a wrong TLS version: no Komodo there.
+      const kind = /WRONG_VERSION/i.test(reason)
+        ? ERROR_KINDS.NOT_KOMODO
+        : /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ISSUER|LEAF/i.test(reason)
+          ? ERROR_KINDS.TLS
+          : ERROR_KINDS.UNREACHABLE;
       throw new KomodoError(kind, `${path}: ${reason}`);
     }
     const text = await response.text().catch(() => '');

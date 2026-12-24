@@ -88,19 +88,19 @@ export class FakeKomodo {
   }
 
   /** An alert Komodo records already resolved. */
-  recordAlert(type, name, level = 'WARNING') {
+  recordAlert(type, name, level = 'WARNING', id = IDS[name] ?? IDS.media) {
     this.nextId += 1;
-    const id = `6b2cdf00f6f4d55377891${String(this.nextId).padStart(3, '0')}`;
+    const alertId = `6b2cdf00f6f4d55377891${String(this.nextId).padStart(3, '0')}`;
     this.resolved.unshift({
-      _id: { $oid: id },
+      _id: { $oid: alertId },
       ts: this.now(),
       resolved: true,
       level,
-      target: { type: 'Stack', id: IDS.media },
-      data: { type, data: { id: IDS.media, name } },
+      target: { type: 'Stack', id },
+      data: { type, data: { id, name } },
       resolved_ts: this.now(),
     });
-    return id;
+    return alertId;
   }
 
   openAlert(type, name, level = 'WARNING') {

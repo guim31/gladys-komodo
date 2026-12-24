@@ -311,12 +311,14 @@ export class KomodoHub {
     clearTimeout(this.retryTimer);
 
     // The read before this one: an execution since then explains a change.
-    const previousRead = this.lastSuccessAt || now;
+    // After a restart, the last time the stack was saved (hourly at most):
+    // a wider window errs toward silence.
+    const lastRead = this.lastSuccessAt;
     this.lastSuccessAt = now;
     this.successes += 1;
     const found = this.watcher.apply(snapshot, now);
-    for (const { stack, previous } of found.failed) {
-      if (await this.operatedInKomodo(stack, previousRead)) {
+    for (const { stack, previous, seenAt } of found.failed) {
+      if (await this.operatedInKomodo(stack, lastRead || seenAt || now)) {
         logger.debug(`${stack.name}: ${previous} -> ${stack.state}, by an execution in Komodo`);
         continue;
       }
@@ -697,7 +699,7 @@ export class KomodoHub {
       result = await this.client.execute(stack.id, operation, deadline);
     } catch (err) {
       if (!(err instanceof KomodoError)) {
-        this.watcher.done(stack.id);
+        this.watcher.done(stack.id, this.now());
         throw err;
       }
       logger.warn(
@@ -741,16 +743,26 @@ export class KomodoHub {
    */
   async readBack(stack, started) {
     const before = this.successes;
-    if (this.now() - started < this.timings.operationBudgetMs - this.timings.freshMs) {
-      await this.pollNow({ fresh: true }).catch((err) =>
-        logger.debug(`Read after an operation failed: ${err.message}`),
-      );
+    const left = this.timings.operationBudgetMs - (this.now() - started);
+    if (left > this.timings.freshMs) {
+      // Never beyond the budget: the read goes on, the answer does not wait.
+      let timer;
+      await Promise.race([
+        this.pollNow({ fresh: true }).catch((err) =>
+          logger.debug(`Read after an operation failed: ${err.message}`),
+        ),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, left);
+          timer.unref?.();
+        }),
+      ]);
+      clearTimeout(timer);
     }
     const read = this.error === null && this.successes > before;
     if (!read) {
       return null;
     }
-    this.watcher.done(stack.id);
+    this.watcher.done(stack.id, this.now());
     return this.snapshot?.stacks.find((s) => s.id === stack.id) ?? null;
   }
 }

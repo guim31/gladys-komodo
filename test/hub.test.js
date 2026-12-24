@@ -272,6 +272,38 @@ test('an alert Komodo records already resolved is announced too', async (t) => {
   );
 });
 
+test('the state change alert of an operation asked by Gladys is not announced', async (t) => {
+  const w = await world(t);
+  const ack = await w.fake.sceneAction('stop_stack', { stack: stackId(w.gladys, 'worker') });
+  assert.equal(ack.success, true);
+  // Komodo records it at its next alert tick, after the read back.
+  w.clock.advance(20_000);
+  w.komodo.recordAlert('StackStateChange', 'worker');
+  await w.hub.pollNow();
+  assert.deepEqual(events(w, TRIGGERS.NEW_ALERT), []);
+  // Later, a change of its own is announced again.
+  w.clock.advance(10 * 60_000);
+  w.komodo.recordAlert('StackStateChange', 'worker');
+  await w.hub.pollNow();
+  assert.equal(events(w, TRIGGERS.NEW_ALERT).length, 1);
+});
+
+test('a stop made in Komodo while the integration was down is not a failure', async (t) => {
+  const first = await world(t);
+  await first.app.stop();
+  first.clock.advance(5 * 60_000);
+  first.komodo.recordExecution('StopStack', 'worker');
+  first.komodo.setStackState('worker', 'stopped');
+  first.clock.advance(5 * 60_000);
+  const second = await world(t, {
+    komodo: first.komodo,
+    dataDir: first.dataDir,
+    clock: first.clock,
+  });
+  await second.hub.pollNow();
+  assert.deepEqual(events(second, TRIGGERS.STACK_FAILED), []);
+});
+
 test('an open alert rising to critical is announced again', async (t) => {
   const w = await world(t);
   w.komodo.openAlert('ServerCpu', 'Local', 'WARNING');

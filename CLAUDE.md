@@ -290,6 +290,10 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `stack_failed`, le hub demande `ListUpdates { query: { "target.type": "Stack", "target.id", start_ts:
 { $gte: lecture précédente - 60 s } } }` (opérateurs de valeur permis aux non-admins). Contrepartie : un
   plantage dans la minute et demie qui suit une exécution Komodo n'est pas annoncé.
+  Après un redémarrage de l'intégration, la fenêtre part du dernier `seenAt` enregistré de la stack. Un
+  arrêt de conteneur depuis la page du serveur (cible Server, pas Stack) n'est pas reconnu.
+- Une opération demandée par Gladys produit aussi un StackStateChange (résolu) au tick d'alerte suivant :
+  ignoré pour cette stack pendant l'opération et 3 min après.
 - Les identifiants Komodo (ObjectId) font l'identité des appareils, pas les noms.
 - Banc réel du 24/12/2026 : Core et Periphery 2.4.0, `mongo:7`, Periphery en connexion sortante
   (`PERIPHERY_CORE_ADDRESS`, clés partagées dans un volume) vers un `docker:dind` isolé (socket partagé par un

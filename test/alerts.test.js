@@ -17,9 +17,9 @@ test('a second operation failing fast keeps the first one expected', () => {
   watcher.apply(snapshot('running'), 0);
   watcher.expect('a', 1000);
   watcher.expect('a', 1100);
-  watcher.done('a'); // the second one, refused at once
+  watcher.done('a', 1100); // the second one, refused at once
   assert.deepEqual(watcher.apply(snapshot('stopped'), 2000).failed, []);
-  watcher.done('a');
+  watcher.done('a', 2500);
   assert.deepEqual(watcher.apply(snapshot('running'), 3000).failed, []);
   assert.equal(watcher.apply(snapshot('stopped'), 4000).failed.length, 1);
 });
