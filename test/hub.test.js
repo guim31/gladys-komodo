@@ -204,7 +204,10 @@ test('scene actions fail in red with the reason', async (t) => {
   w.komodo.failExecutions = true;
   let ack = await w.fake.sceneAction('deploy_stack', { stack: worker });
   assert.equal(ack.success, false);
-  assert.equal(ack.error.fr, 'worker : échec, Komodo signale un échec, voir ses mises à jour');
+  assert.equal(
+    ack.error.fr,
+    'worker : échec, Komodo signale un échec, voir ses mises à jour (Compose Up)',
+  );
   w.komodo.failExecutions = false;
   w.komodo.executeStatus = 403;
   ack = await w.fake.sceneAction('stop_stack', { stack: worker });
@@ -257,16 +260,117 @@ test('a stack failing fires "stack failed" once; a stop by hand after running to
   assert.equal(events(w, TRIGGERS.STACK_FAILED).length, 3);
 });
 
-test('a new Komodo alert fires "alert opened" once, with a summary', async (t) => {
+test('an alert Komodo records already resolved is announced too', async (t) => {
+  const w = await world(t);
+  w.clock.advance(10_000);
+  w.komodo.recordAlert('StackStateChange', 'media');
+  await w.hub.pollNow();
+  await w.hub.pollNow();
+  assert.deepEqual(
+    events(w, TRIGGERS.NEW_ALERT).map((e) => e.data.description),
+    ['Stack state changed: media'],
+  );
+});
+
+test('an open alert rising to critical is announced again', async (t) => {
+  const w = await world(t);
+  w.komodo.openAlert('ServerCpu', 'Local', 'WARNING');
+  await w.hub.pollNow();
+  w.komodo.alerts[0].level = 'CRITICAL';
+  w.komodo.alerts[0].data.data.percentage = 99.4;
+  await w.hub.pollNow();
+  await w.hub.pollNow();
+  assert.deepEqual(
+    events(w, TRIGGERS.NEW_ALERT).map((e) => [e.data.level, e.data.description]),
+    [
+      ['WARNING', 'High CPU usage: Local'],
+      ['CRITICAL', 'High CPU usage: Local (99 %)'],
+    ],
+  );
+});
+
+test('a stop or restart made in Komodo itself is not a failure', async (t) => {
+  const w = await world(t);
+  w.clock.advance(30_000);
+  w.komodo.recordExecution('StopStack', 'worker');
+  w.komodo.setStackState('worker', 'stopped');
+  await w.hub.pollNow();
+  assert.deepEqual(events(w, TRIGGERS.STACK_FAILED), []);
+  // A crash an hour later is one.
+  w.komodo.setStackState('worker', 'running');
+  w.clock.advance(3600_000);
+  await w.hub.pollNow();
+  w.clock.advance(30_000);
+  w.komodo.setStackState('worker', 'stopped');
+  await w.hub.pollNow();
+  assert.equal(events(w, TRIGGERS.STACK_FAILED).length, 1);
+});
+
+test('a stack created after the first read and already failing is announced', async (t) => {
+  const w = await world(t);
+  w.komodo.stacks.push({
+    ...structuredClone(w.komodo.stack('worker')),
+    id: '6b2cde77f6f4d5537789dfff',
+    name: 'newcomer',
+  });
+  w.komodo.setStackState('newcomer', 'unhealthy');
+  await w.hub.pollNow();
+  assert.deepEqual(
+    events(w, TRIGGERS.STACK_FAILED).map((e) => e.data.stack_name),
+    ['newcomer'],
+  );
+});
+
+test('a stop whose read back fails never fires a trigger later', async (t) => {
+  const w = await world(t);
+  const fetch = w.komodo.fetch;
+  let failReads = false;
+  w.hub.client.fetch = async (url, options) => {
+    if (url.endsWith('/execute/StopStack')) {
+      const response = await fetch(url, options);
+      failReads = true;
+      return response;
+    }
+    if (failReads && url.endsWith('/read/GetVersion')) {
+      failReads = false;
+      throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } });
+    }
+    return fetch(url, options);
+  };
+  const ack = await w.fake.sceneAction('stop_stack', { stack: stackId(w.gladys, 'worker') });
+  assert.equal(ack.success, true);
+  assert.deepEqual(ack.data.outputs, { stack_name: 'worker', state: 'unknown' });
+  w.clock.advance(30_000);
+  w.komodo.history = [];
+  await w.hub.pollNow();
+  assert.deepEqual(events(w, TRIGGERS.STACK_FAILED), []);
+});
+
+test('a state saved for another Komodo is not reused', async (t) => {
+  const first = await world(t);
+  await first.app.stop();
+  const other = new FakeKomodo();
+  other.setStackState('media', 'dead');
+  other.openAlert('ServerMem', 'Local');
+  const second = await world(t, {
+    komodo: other,
+    dataDir: first.dataDir,
+    config: baseConfig({ url: 'http://192.0.2.31:9120' }),
+  });
+  await second.hub.pollNow();
+  assert.deepEqual(second.fake.sceneEvents, []);
+});
+
+test('a new Komodo alert fires "new alert" once, with a summary', async (t) => {
   const w = await world(t, { config: baseConfig({ language: 'fr' }) });
-  assert.deepEqual(events(w, TRIGGERS.ALERT_OPENED), [], 'the alerts open at start are known');
+  assert.deepEqual(events(w, TRIGGERS.NEW_ALERT), [], 'the alerts open at start are known');
   w.komodo.openAlert('ServerCpu', 'Local', 'WARNING');
   await w.hub.pollNow();
   await w.hub.pollNow();
   w.komodo.openAlert('SwarmUnhealthy', 'swarm-1', 'CRITICAL');
   await w.hub.pollNow();
   assert.deepEqual(
-    events(w, TRIGGERS.ALERT_OPENED).map((e) => e.data),
+    events(w, TRIGGERS.NEW_ALERT).map((e) => e.data),
     [
       {
         alert_type: 'ServerCpu',
@@ -317,7 +421,7 @@ test('an event Gladys refused is announced at the next read', async (t) => {
   refuse = false;
   await w.hub.pollNow();
   assert.deepEqual(w.fake.sceneEvents.map((e) => e.key).sort(), [
-    TRIGGERS.ALERT_OPENED,
+    TRIGGERS.NEW_ALERT,
     TRIGGERS.STACK_FAILED,
   ]);
 });

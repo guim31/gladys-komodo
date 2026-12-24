@@ -105,16 +105,13 @@ ausblenden.
 ### Auslöser
 
 - **Stack fehlgeschlagen**: ein Stack wird fehlerhaft, tot oder startet neu,
-  oder ein laufender Stack stoppt von selbst (sein einziger Container ist
-  abgestürzt). Ein von Gladys verlangter Vorgang löst nichts aus. Lässt sich
-  auf ein Stack-Gerät beschränken. Variablen: Stack, Zustand, Server.
-- **Komodo-Alarm geöffnet**: Komodo öffnet einen Alarm — Server nicht
-  erreichbar, Prozessor, Speicher oder Festplatte über den Schwellen, Stack
-  fehlerhaft, Update verfügbar, fehlgeschlagener Build oder Prozedur … Lässt
+  oder ein laufender Stack stoppt von selbst (sein einziger Container ist abgestürzt). Ein von Gladys verlangter oder in Komodo selbst ausgeführter Vorgang (seine Oberfläche, eine Prozedur, ein Zeitplan) löst nichts aus. Lässt sich
+  auf ein Stack-Gerät beschränken. Variablen: Stack, Zustand (das Wort von Komodo: unhealthy, dead, restarting, stopped), Server.
+- **Neuer Komodo-Alarm**: Komodo meldet einen Alarm — Server nicht erreichbar, Prozessor, Speicher oder Festplatte über den Schwellen, Docker nicht verfügbar, Stack fehlerhaft oder mit geändertem Zustand, Update verfügbar, fehlgeschlagener Build, Prozedur oder Aktion … — oder ein offener Alarm steigt von Warnung auf kritisch. Lässt
   sich auf einen Typ und eine Stufe (Warnung oder kritisch) beschränken.
   Variablen: Alarmtyp, Stufe, Ressource und eine versandfertige Beschreibung.
 
-Die Alarme sind die, die Komodo öffnet: ihre Schwellen und die Ressourcen, die
+Die Alarme sind die, die Komodo aufzeichnet, auf seiner Seite Alerts: ihre Schwellen und die Ressourcen, die
 sie senden, stellst du in Komodo ein. Stacks und Alarme werden verfolgt, ob
 ihre Geräte hinzugefügt sind oder nicht.
 
@@ -162,8 +159,7 @@ fehlende Berechtigung Execute …) endet rot mit dem Grund.
 
 - Ein Komodo Core pro Integration.
 - Deployments (einzelne Container), Builds, Repos und Prozeduren sind keine
-  Geräte; ihre Alarme erreichen trotzdem den Auslöser **Komodo-Alarm
-  geöffnet**.
+  Geräte; ihre Alarme erreichen trotzdem den Auslöser **Neuer Komodo-Alarm**.
 - Swarm-Stacks werden aufgelistet, ohne Details pro Knoten.
-- Jede Aktualisierung schickt vier kleine Anfragen an Komodo Core.
+- Jede Aktualisierung schickt fünf kleine Anfragen an Komodo Core.
 - Nicht mit dem Komodo-Projekt oder seinen Autoren verbunden.

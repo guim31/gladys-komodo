@@ -11,7 +11,8 @@
 // Komodo names otherwise. The list, the buttons and Refresh can be hidden.
 //
 // Budget (8 components, 2 texts, 4 buttons): three tiles, one status list of
-// ten rows at most, four buttons.
+// ten rows at most, four buttons at most (Redeploy, Stop and Restart or Start,
+// Refresh).
 // -----------------------------------------------------------------------------
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
@@ -195,14 +196,17 @@ function stackButtons(hub, view, settings, language) {
     return [];
   }
   const params = { stack: settings.stack };
-  const running = stack.state === STACK_STATES.RUNNING || FAILED_STATES.has(stack.state);
-  return [
-    button(t(TEXT.deploy, language), 'upload-cloud', ACTIONS.DEPLOY, params, true),
-    running
-      ? button(t(TEXT.stop, language), 'square', ACTIONS.STOP, params, true)
-      : button(t(TEXT.start, language), 'play', ACTIONS.START, params),
-    button(t(TEXT.restart, language), 'rotate-cw', ACTIONS.RESTART, params, true),
-  ];
+  const buttons = [button(t(TEXT.deploy, language), 'upload-cloud', ACTIONS.DEPLOY, params, true)];
+  if (stack.state === STACK_STATES.RUNNING || FAILED_STATES.has(stack.state)) {
+    buttons.push(
+      button(t(TEXT.stop, language), 'square', ACTIONS.STOP, params, true),
+      button(t(TEXT.restart, language), 'rotate-cw', ACTIONS.RESTART, params, true),
+    );
+  } else if (IDLE_STATES.has(stack.state) && stack.state !== STACK_STATES.DOWN) {
+    // A stack never deployed (down) cannot start: Redeploy deploys it.
+    buttons.push(button(t(TEXT.start, language), 'play', ACTIONS.START, params));
+  }
+  return buttons;
 }
 
 async function get(hub, { settings = {}, language = 'en' } = {}) {

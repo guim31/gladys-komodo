@@ -20,8 +20,10 @@
 // -----------------------------------------------------------------------------
 
 export const ERROR_KINDS = Object.freeze({
-  // Nothing answers (refused, timed out, DNS, TLS).
+  // Nothing answers (refused, timed out, DNS).
   UNREACHABLE: 'unreachable',
+  // HTTPS with a certificate Node does not trust (self-signed, expired…).
+  TLS: 'tls',
   // Something answers, but not Komodo Core (a web page, another service…).
   NOT_KOMODO: 'not_komodo',
   // 401: the API key or its secret is wrong, expired or deleted.
@@ -52,6 +54,25 @@ const EXECUTE_TYPE = {
   [OPERATIONS.STOP]: 'StopStack',
   [OPERATIONS.RESTART]: 'RestartStack',
 };
+
+// The executions of Komodo that change the state of a stack on purpose.
+export const STACK_EXECUTIONS = new Set([
+  'DeployStack',
+  'DeployStackService',
+  'StartStack',
+  'StartStackService',
+  'RestartStack',
+  'RestartStackService',
+  'PauseStack',
+  'PauseStackService',
+  'UnpauseStack',
+  'UnpauseStackService',
+  'StopStack',
+  'StopStackService',
+  'DestroyStack',
+  'DestroyStackService',
+  'RunStackService',
+]);
 
 export const TIMINGS = {
   requestTimeoutMs: 15_000,
@@ -136,8 +157,11 @@ export class KomodoClient {
         signal: AbortSignal.timeout(this.timings.requestTimeoutMs),
       });
     } catch (err) {
-      const reason = err?.cause?.code ?? err?.name ?? 'error';
-      throw new KomodoError(ERROR_KINDS.UNREACHABLE, `${path}: ${reason}`);
+      const reason = String(err?.cause?.code ?? err?.name ?? 'error');
+      const kind = /CERT|SELF_SIGNED|TLS|SSL/i.test(reason)
+        ? ERROR_KINDS.TLS
+        : ERROR_KINDS.UNREACHABLE;
+      throw new KomodoError(kind, `${path}: ${reason}`);
     }
     const text = await response.text().catch(() => '');
     let body;
@@ -176,38 +200,67 @@ export class KomodoClient {
     return this.call('read', type, params);
   }
 
-  /** Everything one refresh needs: version, servers, stacks, open alerts. */
+  /**
+   * Everything one refresh needs: version, servers, stacks, the open alerts
+   * (counted and followed for an escalation) and the latest alerts, open or
+   * not (Komodo records some of them already resolved: a stack state change,
+   * an image update, a failed build).
+   */
   async snapshot() {
     const version = await this.read('GetVersion');
     if (typeof version?.version !== 'string') {
       throw new KomodoError(ERROR_KINDS.NOT_KOMODO, '/read/GetVersion: no version');
     }
-    const [servers, stacks, alerts] = await Promise.all([
+    const [servers, stacks, open, recent] = await Promise.all([
       this.read('ListServers'),
       this.read('ListStacks'),
       this.read('ListAlerts', { query: { resolved: false } }),
+      this.read('ListAlerts', {}),
     ]);
-    if (!Array.isArray(servers) || !Array.isArray(stacks) || !Array.isArray(alerts?.alerts)) {
+    if (
+      !Array.isArray(servers) ||
+      !Array.isArray(stacks) ||
+      !Array.isArray(open?.alerts) ||
+      !Array.isArray(recent?.alerts)
+    ) {
       throw new KomodoError(ERROR_KINDS.NOT_KOMODO, 'unexpected answer to the lists');
     }
-    return { version: version.version, servers, stacks, alerts: alerts.alerts };
+    return {
+      version: version.version,
+      servers,
+      stacks,
+      alerts: open.alerts,
+      recent: recent.alerts,
+    };
+  }
+
+  /**
+   * Whether an execution ran on a stack since `since` (ms): a stop, restart
+   * or deploy made in Komodo itself, not a failure.
+   */
+  async operatedSince(stack, since) {
+    const answer = await this.read('ListUpdates', {
+      query: { 'target.type': 'Stack', 'target.id': stack, start_ts: { $gte: since } },
+    });
+    const updates = Array.isArray(answer?.updates) ? answer.updates : [];
+    return updates.some((update) => STACK_EXECUTIONS.has(update?.operation));
   }
 
   /**
    * Run an operation on a stack and follow it until Komodo completes it, or
-   * until `executionWaitMs`.
+   * until `deadline` (`executionWaitMs` from now by default).
    * @param {string} stack the id of the stack
    * @param {string} operation an OPERATIONS value
+   * @param {number} [deadline] ms, on the clock of the client
    * @returns {Promise<{ complete: boolean, update: object }>}
    */
-  async execute(stack, operation) {
+  async execute(stack, operation, deadline = this.now() + this.timings.executionWaitMs) {
     const type = EXECUTE_TYPE[operation];
     if (!type) {
       throw new TypeError(`Unknown operation ${operation}`);
     }
     let update = await this.call('execute', type, { stack });
     const id = oid(update?._id);
-    const deadline = this.now() + this.timings.executionWaitMs;
     while (update?.status !== 'Complete') {
       if (!id || this.now() >= deadline) {
         return { complete: false, update };

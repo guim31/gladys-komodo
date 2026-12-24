@@ -198,10 +198,10 @@
         "es": "Permitir el control de stacks"
       },
       "description": {
-        "en": "Lets scenes and the widget redeploy, start, stop and restart stacks. Off: Gladys only reads Komodo. The key then needs Execute on the stacks.",
-        "fr": "Permet aux scènes et au widget de redéployer, démarrer, arrêter et redémarrer des stacks. Désactivé : Gladys ne fait que lire Komodo. La clé doit alors avoir Execute sur les stacks.",
-        "de": "Erlaubt Szenen und dem Widget, Stacks neu bereitzustellen, zu starten, zu stoppen und neu zu starten. Aus: Gladys liest Komodo nur. Der Schlüssel braucht dann Execute auf den Stacks.",
-        "es": "Permite a las escenas y al widget redesplegar, iniciar, detener y reiniciar stacks. Desactivado: Gladys solo lee Komodo. La clave necesita entonces Execute en las stacks."
+        "en": "Lets scenes and the widget redeploy, start, stop and restart stacks (the key then needs Execute on them). Off: Gladys only reads Komodo.",
+        "fr": "Permet aux scènes et au widget de redéployer, démarrer, arrêter et redémarrer des stacks (la clé doit alors avoir Execute sur elles). Désactivé : Gladys ne fait que lire Komodo.",
+        "de": "Erlaubt Szenen und dem Widget, Stacks neu bereitzustellen, zu starten, zu stoppen und neu zu starten (der Schlüssel braucht dann Execute auf ihnen). Aus: Gladys liest Komodo nur.",
+        "es": "Permite a las escenas y al widget redesplegar, iniciar, detener y reiniciar stacks (la clave necesita entonces Execute en ellas). Desactivado: Gladys solo lee Komodo."
       }
     },
     {
@@ -276,7 +276,7 @@
         "de": "Liest Komodo jetzt und sagt, was gefunden wurde.",
         "es": "Lee Komodo ahora y dice lo que ha encontrado."
       },
-      "timeout_seconds": 30
+      "timeout_seconds": 45
     }
   ],
   "widgets": [
@@ -428,18 +428,18 @@
       ]
     },
     {
-      "key": "alert_opened",
+      "key": "new_alert",
       "label": {
-        "en": "Komodo alert opened",
-        "fr": "Alerte Komodo ouverte",
-        "de": "Komodo-Alarm geöffnet",
-        "es": "Alerta de Komodo abierta"
+        "en": "New Komodo alert",
+        "fr": "Nouvelle alerte Komodo",
+        "de": "Neuer Komodo-Alarm",
+        "es": "Nueva alerta de Komodo"
       },
       "description": {
-        "en": "Komodo opens an alert: server unreachable, CPU, memory or disk too high, stack unhealthy, update available…",
-        "fr": "Komodo ouvre une alerte : serveur injoignable, processeur, mémoire ou disque trop haut, stack en mauvaise santé, mise à jour disponible…",
-        "de": "Komodo öffnet einen Alarm: Server nicht erreichbar, CPU, Speicher oder Festplatte zu hoch, Stack fehlerhaft, Update verfügbar …",
-        "es": "Komodo abre una alerta: servidor inaccesible, CPU, memoria o disco demasiado altos, stack con mala salud, actualización disponible…"
+        "en": "Komodo raises an alert (server unreachable, CPU, memory or disk too high, stack unhealthy, update available…), or one rises to critical.",
+        "fr": "Komodo lève une alerte (serveur injoignable, processeur, mémoire ou disque trop haut, stack en mauvaise santé, mise à jour…), ou une passe en critique.",
+        "de": "Komodo meldet einen Alarm (Server nicht erreichbar, CPU, Speicher oder Festplatte zu hoch, Stack fehlerhaft, Update …), oder einer wird kritisch.",
+        "es": "Komodo lanza una alerta (servidor inaccesible, CPU, memoria o disco altos, stack con mala salud, actualización…), o una pasa a crítica."
       },
       "fields": [
         {
@@ -495,6 +495,15 @@
               }
             },
             {
+              "value": "ServerDockerUnavailable",
+              "label": {
+                "en": "Docker unavailable",
+                "fr": "Docker indisponible",
+                "de": "Docker nicht verfügbar",
+                "es": "Docker no disponible"
+              }
+            },
+            {
               "value": "StackStateChange",
               "label": {
                 "en": "Stack state changed",
@@ -522,12 +531,30 @@
               }
             },
             {
+              "value": "StackAutoUpdated",
+              "label": {
+                "en": "Stack updated automatically",
+                "fr": "Stack mise à jour automatiquement",
+                "de": "Stack automatisch aktualisiert",
+                "es": "Stack actualizada automáticamente"
+              }
+            },
+            {
               "value": "ContainerStateChange",
               "label": {
                 "en": "Container state changed",
                 "fr": "État de conteneur changé",
                 "de": "Container-Zustand geändert",
                 "es": "Estado de contenedor cambiado"
+              }
+            },
+            {
+              "value": "ContainerUnhealthy",
+              "label": {
+                "en": "Container unhealthy",
+                "fr": "Conteneur en mauvaise santé",
+                "de": "Container fehlerhaft",
+                "es": "Contenedor con mala salud"
               }
             },
             {
@@ -546,6 +573,15 @@
                 "fr": "Procédure en échec",
                 "de": "Prozedur fehlgeschlagen",
                 "es": "Procedimiento fallido"
+              }
+            },
+            {
+              "value": "ActionFailed",
+              "label": {
+                "en": "Action failed",
+                "fr": "Action en échec",
+                "de": "Aktion fehlgeschlagen",
+                "es": "Acción fallida"
               }
             }
           ]

@@ -52,6 +52,7 @@ export async function createWorld({
   timers = false,
   sleep = async () => {},
 } = {}) {
+  komodo.now = clock.now;
   const gladys = createFakeGladys({ config, devices });
   const app = registerHandlers(gladys, {
     store: new Store(dataDir),

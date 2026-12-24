@@ -101,16 +101,13 @@ se pueden ocultar.
 ### Disparadores
 
 - **Stack con fallo**: una stack pasa a mala salud, muerta o reiniciando, o una
-  stack en marcha se detiene sola (su único contenedor falló). Una operación
-  pedida por Gladys no dispara nada. Se puede limitar a un dispositivo stack.
-  Variables: stack, estado, servidor.
-- **Alerta de Komodo abierta**: Komodo abre una alerta — servidor inaccesible,
-  procesador, memoria o disco por encima de sus umbrales, stack con mala
-  salud, actualización disponible, build o procedimiento fallido… Se puede
+  stack en marcha se detiene sola (su único contenedor falló). Una operación pedida por Gladys, o lanzada en el propio Komodo (su interfaz, un procedimiento, una programación), no dispara nada. Se puede limitar a un dispositivo stack.
+  Variables: stack, estado (la palabra de Komodo: unhealthy, dead, restarting, stopped), servidor.
+- **Nueva alerta de Komodo**: Komodo lanza una alerta — servidor inaccesible, procesador, memoria o disco por encima de sus umbrales, Docker no disponible, stack con mala salud o que cambia de estado, actualización disponible, build, procedimiento o acción fallidos… — o una alerta abierta pasa de advertencia a crítica. Se puede
   limitar a un tipo y a un nivel (advertencia o crítico). Variables: tipo de
   alerta, nivel, recurso y una descripción lista para enviar.
 
-Las alertas son las que abre Komodo: sus umbrales y los recursos que las
+Las alertas son las que registra Komodo, en su página Alerts: sus umbrales y los recursos que las
 envían se configuran en Komodo. Las stacks y las alertas se siguen tanto si
 sus dispositivos están añadidos como si no.
 
@@ -157,8 +154,7 @@ con el motivo.
 
 - Un solo Komodo Core por integración.
 - Los deployments (contenedores sueltos), builds, repos y procedimientos no
-  son dispositivos; sus alertas llegan igualmente al disparador **Alerta de
-  Komodo abierta**.
+  son dispositivos; sus alertas llegan igualmente al disparador **Nueva alerta de Komodo**.
 - Las stacks Swarm aparecen en la lista, sin detalle por nodo.
-- Cada actualización envía cuatro pequeñas peticiones a Komodo Core.
+- Cada actualización envía cinco pequeñas peticiones a Komodo Core.
 - Sin relación con el proyecto Komodo ni con sus autores.

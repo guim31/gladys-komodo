@@ -279,9 +279,17 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   d'états mêlés), dead, restarting, deploying, down, unknown (serveur injoignable). Un seul conteneur
   tué : `stopped` ; un sur deux : `unhealthy`. `unknown` et `deploying` ne sont ni une panne ni un
   rétablissement (l'état d'avant est gardé).
-- **Alertes** : `ListAlerts { query: { resolved: false } }` ; chaque ouverture est un nouveau document (nouvel
-  id). Komodo enregistre les alertes même sans Alerter configuré (vérifié : ServerDisk, StackUnhealthy,
-  ServerUnreachable).
+- **Alertes** : Komodo enregistre certaines alertes **déjà résolues** (StackStateChange, image à jour,
+  build/procédure en échec) : `ListAlerts { query: { resolved: false } }` ne les voit jamais. Le déclencheur
+  `new_alert` lit donc aussi la dernière page `ListAlerts {}` (ids + plus grand `ts` gardés sous /data).
+  Chaque ouverture est un nouveau document (nouvel id), mais CPU/mémoire/disque **montent de WARNING à
+  CRITICAL sur le même document** : niveau des alertes ouvertes suivi. Vérifié sur le banc : un conteneur
+  tué donne un StackStateChange résolu ; un arrêt lancé par Komodo lui-même n'en donne aucun. Alertes
+  enregistrées même sans Alerter configuré.
+- **Changement d'état lancé dans Komodo** (interface, procédure) : pas une panne. Avant de tirer
+  `stack_failed`, le hub demande `ListUpdates { query: { "target.type": "Stack", "target.id", start_ts:
+{ $gte: lecture précédente - 60 s } } }` (opérateurs de valeur permis aux non-admins). Contrepartie : un
+  plantage dans la minute et demie qui suit une exécution Komodo n'est pas annoncé.
 - Les identifiants Komodo (ObjectId) font l'identité des appareils, pas les noms.
 - Banc réel du 24/12/2026 : Core et Periphery 2.4.0, `mongo:7`, Periphery en connexion sortante
   (`PERIPHERY_CORE_ADDRESS`, clés partagées dans un volume) vers un `docker:dind` isolé (socket partagé par un

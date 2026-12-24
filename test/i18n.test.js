@@ -185,7 +185,7 @@ test('the connection report and the operation results exist in every language', 
 });
 
 test('the alert types of the trigger filter are the ones the summaries name', () => {
-  const trigger = manifest.scene_triggers.find((item) => item.key === 'alert_opened');
+  const trigger = manifest.scene_triggers.find((item) => item.key === 'new_alert');
   const options = trigger.fields.find((field) => field.key === 'alert_type').options;
   assert.deepEqual(
     options.map((option) => option.value),

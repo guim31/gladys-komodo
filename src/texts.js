@@ -71,6 +71,12 @@ export const ERROR_TEXT = {
     de: 'Komodo Core antwortet nicht',
     es: 'Komodo Core no responde',
   },
+  [ERROR_KINDS.TLS]: {
+    en: 'HTTPS certificate refused, use a trusted one or http://',
+    fr: 'certificat HTTPS refusé, utilisez-en un reconnu ou http://',
+    de: 'HTTPS-Zertifikat abgelehnt, nutze ein vertrauenswürdiges oder http://',
+    es: 'certificado HTTPS rechazado, use uno de confianza o http://',
+  },
   [ERROR_KINDS.NOT_KOMODO]: {
     en: 'no Komodo Core at this address',
     fr: 'aucun Komodo Core à cette adresse',
@@ -289,6 +295,12 @@ export const ALERT_TEXT = {
     de: 'Festplatte fast voll',
     es: 'Disco casi lleno',
   },
+  ServerDockerUnavailable: {
+    en: 'Docker unavailable',
+    fr: 'Docker indisponible',
+    de: 'Docker nicht verfügbar',
+    es: 'Docker no disponible',
+  },
   StackStateChange: {
     en: 'Stack state changed',
     fr: 'État de stack changé',
@@ -307,11 +319,23 @@ export const ALERT_TEXT = {
     de: 'Stack-Update verfügbar',
     es: 'Actualización de stack disponible',
   },
+  StackAutoUpdated: {
+    en: 'Stack updated automatically',
+    fr: 'Stack mise à jour automatiquement',
+    de: 'Stack automatisch aktualisiert',
+    es: 'Stack actualizada automáticamente',
+  },
   ContainerStateChange: {
     en: 'Container state changed',
     fr: 'État de conteneur changé',
     de: 'Container-Zustand geändert',
     es: 'Estado de contenedor cambiado',
+  },
+  ContainerUnhealthy: {
+    en: 'Container unhealthy',
+    fr: 'Conteneur en mauvaise santé',
+    de: 'Container fehlerhaft',
+    es: 'Contenedor con mala salud',
   },
   BuildFailed: {
     en: 'Build failed',
@@ -325,10 +349,17 @@ export const ALERT_TEXT = {
     de: 'Prozedur fehlgeschlagen',
     es: 'Procedimiento fallido',
   },
+  ActionFailed: {
+    en: 'Action failed',
+    fr: 'Action en échec',
+    de: 'Aktion fehlgeschlagen',
+    es: 'Acción fallida',
+  },
 };
 
-/** "High CPU usage: Local", in a language. */
+/** "High CPU usage: Local (95 %)", in a language. */
 export function alertSummary(alert, language) {
   const kind = ALERT_TEXT[alert.type] ? pick(ALERT_TEXT[alert.type], language) : alert.type;
-  return alert.name ? labelled(kind, alert.name, language) : kind;
+  const text = alert.name ? labelled(kind, alert.name, language) : kind;
+  return alert.figure ? `${text} (${alert.figure})` : text;
 }

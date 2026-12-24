@@ -92,7 +92,18 @@ test('the chosen stack gets Redeploy, Stop and Restart, confirmed, and they act'
   assert.equal(stop.data.message.en, 'worker: stopped');
   c = await content(w, { stack });
   buttons = c.components.filter((x) => x.type === 'button');
-  assert.equal(buttons[1].action.key, 'start');
+  assert.deepEqual(
+    buttons.map((b) => b.action.key),
+    ['deploy', 'start', 'refresh'],
+  );
+  // Never deployed: only Redeploy.
+  w.komodo.setStackState('worker', 'down');
+  await w.hub.pollNow();
+  c = await content(w, { stack });
+  assert.deepEqual(
+    c.components.filter((x) => x.type === 'button').map((b) => b.action.key),
+    ['deploy', 'refresh'],
+  );
 
   w.komodo.failExecutions = true;
   const failed = await w.fake.widgetAction(WIDGET_KEY, 'start', { stack }, {});

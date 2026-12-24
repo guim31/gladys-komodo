@@ -95,16 +95,12 @@ again. The list and each button can be hidden.
 ### Triggers
 
 - **Stack failed**: a stack turns unhealthy, dead or restarting, or a running
-  stack stops on its own (its only container crashed). An operation asked by
-  Gladys fires nothing. Can be limited to one stack device. Variables: stack,
-  state, server.
-- **Komodo alert opened**: Komodo opens an alert — server unreachable, CPU,
-  memory or disk above its thresholds, stack unhealthy, update available,
-  failed build or procedure… Can be limited to one type and one level
+  stack stops on its own (its only container crashed). An operation asked by Gladys, or run in Komodo itself (its interface, a procedure, a schedule), fires nothing. Can be limited to one stack device. Variables: stack, state (Komodo's own word: unhealthy, dead, restarting, stopped), server.
+- **New Komodo alert**: Komodo raises an alert — server unreachable, CPU, memory or disk above its thresholds, Docker unavailable, stack unhealthy or changing state, update available, failed build, procedure or action… — or an open alert rises from warning to critical. Can be limited to one type and one level
   (warning or critical). Variables: alert type, level, resource and a ready
   to send description.
 
-The alerts are the ones Komodo opens: their thresholds and the resources that
+The alerts are the ones Komodo records, in its Alerts page: their thresholds and the resources that
 send them are set in Komodo. The stacks and alerts are followed whether their
 devices are added or not.
 
@@ -147,7 +143,7 @@ with the reason.
 
 - One Komodo Core per integration.
 - Deployments (single containers), builds, repos and procedures are not
-  devices; their alerts still reach the **Komodo alert opened** trigger.
+  devices; their alerts still reach the **New Komodo alert** trigger.
 - Swarm stacks are listed, without per-node details.
-- Each refresh sends four small requests to Komodo Core.
+- Each refresh sends five small requests to Komodo Core.
 - Not affiliated with the Komodo project or its authors.

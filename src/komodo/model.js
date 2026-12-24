@@ -88,8 +88,14 @@ export function parseAlert(item) {
   const id = oid(item?._id);
   const data = item?.data ?? {};
   const details = data.data && typeof data.data === 'object' ? data.data : {};
+  // The figure behind a server alert: "95 %", "/ 92 %".
+  const used = Number.isFinite(details.percentage)
+    ? details.percentage
+    : percent(details.used_gb, details.total_gb);
+  const figure = Number.isFinite(used) ? `${Math.round(used)} %` : '';
   return {
     id,
+    figure: typeof details.path === 'string' && figure ? `${details.path} ${figure}` : figure,
     ts: Number.isFinite(item?.ts) ? item.ts : 0,
     level: Object.values(LEVELS).includes(item?.level) ? item.level : LEVELS.WARNING,
     type: text(data.type) || 'None',
@@ -114,6 +120,10 @@ export function parseSnapshot(raw) {
       .map(parseStack)
       .sort((a, b) => a.name.localeCompare(b.name)),
     alerts: raw.alerts
+      .map(parseAlert)
+      .filter((alert) => alert.id)
+      .sort((a, b) => a.ts - b.ts),
+    recent: (raw.recent ?? [])
       .map(parseAlert)
       .filter((alert) => alert.id)
       .sort((a, b) => a.ts - b.ts),

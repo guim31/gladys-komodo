@@ -20,8 +20,9 @@ start, stop and restart a stack from scenes and the dashboard. No cloud.
 - **Stacks**: one device each, with State (running, stopped, unhealthy, dead,
   down, unknown…), Running and Update available.
 - **Scene triggers**: a stack failed (unhealthy, dead, restarting, or stopped
-  on its own after running — not the operations asked by Gladys); a Komodo
-  alert opened (filter by type and level, a ready-made description).
+  on its own after running — not the operations asked by Gladys or run in
+  Komodo); a new Komodo alert, or one rising to critical (filter by type and
+  level, a ready-made description).
 - **Scene actions** (once "Allow stack control" is on): redeploy, start, stop
   and restart a stack, waiting for Komodo to complete them; the state read
   back as an output.
@@ -50,8 +51,8 @@ tab. The full guide: [English](docs/en.md), [français](docs/fr.md),
 ## How it works
 
 Komodo's API is an RPC over HTTP: each refresh (30 seconds by default) posts
-`GetVersion`, `ListServers`, `ListStacks` and `ListAlerts` (the open ones) to
-`/read/…`, with the `X-Api-Key` / `X-Api-Secret` headers. An operation posts
+`GetVersion`, `ListServers`, `ListStacks` and `ListAlerts` (the open ones,
+and the latest page) to `/read/…`, with the `X-Api-Key` / `X-Api-Secret` headers. An operation posts
 `DeployStack`, `StartStack`, `StopStack` or `RestartStack` to `/execute/…`,
 then follows its Update (`GetUpdate`) until Komodo completes it, for 100
 seconds at most. The devices are published with `should_poll: false`: the
@@ -79,7 +80,9 @@ SDK:
   (a stack of two services) and `stopped` (a stack of one), after a restart
   of the integration (state kept in `/data`);
 - Periphery stopped: the server offline, its stacks `unknown` and unreachable,
-  `alert_opened` with Komodo's `ServerUnreachable`;
+  `new_alert` with Komodo's `ServerUnreachable`; a stop made in the Komodo API
+  itself: `new_alert` (`StackStateChange`, recorded resolved), no
+  `stack_failed`;
 - a wrong secret, a key of a service user with Read only (Execute refused in
   red), a deploy failing at its pull, an unknown stack, Komodo Core stopped;
 - without Gladys, the image retries the connection calmly, 18 MiB of memory

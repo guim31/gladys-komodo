@@ -102,16 +102,13 @@ confirmation) ; **Actualiser** relit Komodo. La liste et chaque bouton peuvent
 ### Déclencheurs
 
 - **Stack en échec** : une stack passe en mauvaise santé, morte ou en
-  redémarrage, ou une stack en marche s'arrête d'elle-même (son unique
-  conteneur a planté). Une opération demandée par Gladys ne déclenche rien.
-  Peut être limité à un appareil stack. Variables : stack, état, serveur.
-- **Alerte Komodo ouverte** : Komodo ouvre une alerte — serveur injoignable,
-  processeur, mémoire ou disque au-dessus de ses seuils, stack en mauvaise
-  santé, mise à jour disponible, build ou procédure en échec… Peut être limité
+  redémarrage, ou une stack en marche s'arrête d'elle-même (son unique conteneur a planté). Une opération demandée par Gladys, ou lancée dans Komodo lui-même (son interface, une procédure, une planification), ne déclenche rien.
+  Peut être limité à un appareil stack. Variables : stack, état (le mot de Komodo : unhealthy, dead, restarting, stopped), serveur.
+- **Nouvelle alerte Komodo** : Komodo lève une alerte — serveur injoignable, processeur, mémoire ou disque au-dessus de ses seuils, Docker indisponible, stack en mauvaise santé ou qui change d'état, mise à jour disponible, build, procédure ou action en échec… — ou une alerte ouverte passe d'avertissement à critique. Peut être limité
   à un type et à un niveau (avertissement ou critique). Variables : type
   d'alerte, niveau, ressource et une description prête à envoyer.
 
-Les alertes sont celles qu'ouvre Komodo : leurs seuils et les ressources qui
+Les alertes sont celles qu'enregistre Komodo, dans sa page Alerts : leurs seuils et les ressources qui
 les envoient se règlent dans Komodo. Les stacks et les alertes sont suivies
 que leurs appareils soient ajoutés ou non.
 
@@ -158,8 +155,7 @@ s'arrête en rouge avec la raison.
 
 - Un seul Komodo Core par intégration.
 - Les deployments (conteneurs seuls), builds, repos et procédures ne sont pas
-  des appareils ; leurs alertes arrivent quand même au déclencheur **Alerte
-  Komodo ouverte**.
+  des appareils ; leurs alertes arrivent quand même au déclencheur **Nouvelle alerte Komodo**.
 - Les stacks Swarm sont listées, sans le détail par nœud.
-- Chaque rafraîchissement envoie quatre petites requêtes à Komodo Core.
+- Chaque rafraîchissement envoie cinq petites requêtes à Komodo Core.
 - Sans lien avec le projet Komodo ni ses auteurs.

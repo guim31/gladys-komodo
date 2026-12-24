@@ -17,7 +17,8 @@ the notes of the version's GitHub Release.
   Online, CPU, Memory and Disk, one device per stack with State, Running and
   Update available.
 - Scene triggers: stack failed (unhealthy, dead, restarting, or stopped on its
-  own after running), Komodo alert opened (filter by type and level).
+  own after running), new Komodo alert or one rising to critical (filter by
+  type and level).
 - Scene actions, behind the "Allow stack control" option (off by default):
   redeploy, start, stop and restart a stack.
 - Dashboard widget: servers online, stacks running, open alerts, the stacks

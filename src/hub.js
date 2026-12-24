@@ -45,7 +45,7 @@ export const WIDGET_KEY = 'overview';
 // Scene trigger keys (manifest `scene_triggers`): permanent once published.
 export const TRIGGERS = Object.freeze({
   STACK_FAILED: 'stack_failed',
-  ALERT_OPENED: 'alert_opened',
+  NEW_ALERT: 'new_alert',
 });
 
 export const HUB_TIMINGS = {
@@ -56,6 +56,11 @@ export const HUB_TIMINGS = {
   heartbeatMs: 6 * 3600_000,
   // An operation reads Komodo first when the last read is older.
   freshMs: 15_000,
+  // Gladys gives a scene action 120 s: the operation, its follow-up and the
+  // read after it fit in this.
+  operationBudgetMs: 110_000,
+  // Komodo records an execution a little before the state changes.
+  executionMarginMs: 60_000,
 };
 
 const MAX_TRANSPORTS_PER_REQUEST = 100;
@@ -102,13 +107,29 @@ export class KomodoHub {
     this.snapshot = null;
     this.error = null;
     this.readAt = 0;
+    this.lastSuccessAt = 0;
+    // Successful reads so far: tells whether a read went through.
+    this.successes = 0;
   }
 
   // --- Lifecycle -------------------------------------------------------------
 
   async start(config) {
-    this.watcher = new Watcher(await this.store.load());
+    const saved = await this.store.load();
+    // A state saved for another Komodo would announce all of this one.
+    this.watcher = new Watcher(saved.url === config.url ? saved : { url: config.url });
+    this.watcher.url = config.url;
     await this.reconfigure(config);
+  }
+
+  /** Save the state of the watcher when it changed. */
+  save() {
+    const data = this.watcher.saved;
+    const key = JSON.stringify(data);
+    if (key !== this.savedKey) {
+      this.savedKey = key;
+      this.store.save(data);
+    }
   }
 
   /** Gladys reconnected (it restarted): send everything again. */
@@ -126,8 +147,8 @@ export class KomodoHub {
       if (this.config && config.url !== this.config.url) {
         // Another Komodo: its states are recorded at the first read, not
         // announced as transitions.
-        this.watcher = new Watcher();
-        this.store.save(this.watcher.saved);
+        this.watcher = new Watcher({ url: config.url });
+        this.save();
       }
       // A read in progress belongs to the previous configuration: ignored.
       this.generation += 1;
@@ -289,8 +310,16 @@ export class KomodoHub {
     this.readAt = now;
     clearTimeout(this.retryTimer);
 
+    // The read before this one: an execution since then explains a change.
+    const previousRead = this.lastSuccessAt || now;
+    this.lastSuccessAt = now;
+    this.successes += 1;
     const found = this.watcher.apply(snapshot, now);
     for (const { stack, previous } of found.failed) {
+      if (await this.operatedInKomodo(stack, previousRead)) {
+        logger.debug(`${stack.name}: ${previous} -> ${stack.state}, by an execution in Komodo`);
+        continue;
+      }
       logger.debug(`${stack.name}: ${previous} -> ${stack.state}`);
       const fired = await this.fireEvent(TRIGGERS.STACK_FAILED, {
         stack: stackDeviceId(this.gladys, stack.id),
@@ -302,19 +331,19 @@ export class KomodoHub {
         this.watcher.retryStack(stack, previous);
       }
     }
-    for (const alert of found.opened) {
-      logger.debug(`Alert opened: ${alert.type} ${alert.name}`);
-      const fired = await this.fireEvent(TRIGGERS.ALERT_OPENED, {
+    for (const { alert, previousLevel } of found.alerts) {
+      logger.debug(`Alert: ${alert.type} ${alert.level} ${alert.name}`);
+      const fired = await this.fireEvent(TRIGGERS.NEW_ALERT, {
         alert_type: alert.type,
         level: alert.level,
         target_name: alert.name,
         description: alertSummary(alert, this.config.language),
       });
       if (!fired) {
-        this.watcher.retryAlert(alert);
+        this.watcher.retryAlert(alert, previousLevel);
       }
     }
-    this.store.save(this.watcher.saved);
+    this.save();
     return widgetChanged;
   }
 
@@ -334,6 +363,24 @@ export class KomodoHub {
       this.scheduleRetry();
     }
     return wasError !== err.kind;
+  }
+
+  /**
+   * Whether an execution ran on the stack in Komodo since `since` (a stop
+   * from its interface, a procedure, a schedule): then not a failure. When
+   * Komodo cannot say (a key without the permission…), the change counts as
+   * a failure.
+   */
+  async operatedInKomodo(stack, since) {
+    try {
+      return await this.client.operatedSince(stack.id, since - this.timings.executionMarginMs);
+    } catch (err) {
+      if (!(err instanceof KomodoError)) {
+        throw err;
+      }
+      this.issues.fail('updates', 'warn', `Cannot read the Updates of Komodo: ${err.message}`);
+      return false;
+    }
   }
 
   /** @returns {Promise<boolean>} whether Gladys accepted the event */
@@ -640,37 +687,38 @@ export class KomodoHub {
    * @returns {Promise<{ name: string, state: string, complete: boolean, message: object }>}
    */
   async operate(target, operation) {
+    const started = this.now();
     const stack = await this.resolveStack(target);
     const display = this.gladysName(stackDeviceId(this.gladys, stack.id), stack.name);
     this.watcher.expect(stack.id, this.now());
+    const deadline = started + this.timings.operationBudgetMs - this.timings.freshMs;
     let result;
     try {
-      result = await this.client.execute(stack.id, operation);
+      result = await this.client.execute(stack.id, operation, deadline);
     } catch (err) {
-      this.watcher.done(stack.id);
       if (!(err instanceof KomodoError)) {
+        this.watcher.done(stack.id);
         throw err;
       }
       logger.warn(
         `${operation} ${stack.name} failed: ${err.message}${err.cause ? ` (${err.cause})` : ''}`,
       );
+      // What Komodo did before failing shows on the devices and the widget.
+      await this.readBack(stack, started);
+      const stage = err.kind === ERROR_KINDS.FAILED && err.cause ? ` (${err.cause})` : '';
       throw new ActionFailure(
         allLanguages((language) =>
           labelled(
             display,
-            `${OPERATION_TEXT[language].failed}, ${errorText(err, language)}`,
+            `${OPERATION_TEXT[language].failed}, ${errorText(err, language)}${stage}`,
             language,
           ),
         ),
       );
     }
     logger.info(`${operation} ${stack.name}${result.complete ? '' : ' (still running)'}`);
-    await this.pollNow({ fresh: true }).catch(() => {});
     // Still running in Komodo: its end stays expected (until expectedForMs).
-    if (result.complete) {
-      this.watcher.done(stack.id);
-    }
-    const now = this.snapshot?.stacks.find((s) => s.id === stack.id);
+    const now = result.complete ? await this.readBack(stack, started) : null;
     return {
       name: stack.name,
       state: now?.state ?? STACK_STATES.UNKNOWN,
@@ -683,5 +731,26 @@ export class KomodoHub {
         ),
       ),
     };
+  }
+
+  /**
+   * Read Komodo after an operation (when the budget allows) and end its
+   * expectation once the new state is read; an expectation not read back
+   * expires on its own.
+   * @returns {Promise<object|null>} the stack read back, null when not read
+   */
+  async readBack(stack, started) {
+    const before = this.successes;
+    if (this.now() - started < this.timings.operationBudgetMs - this.timings.freshMs) {
+      await this.pollNow({ fresh: true }).catch((err) =>
+        logger.debug(`Read after an operation failed: ${err.message}`),
+      );
+    }
+    const read = this.error === null && this.successes > before;
+    if (!read) {
+      return null;
+    }
+    this.watcher.done(stack.id);
+    return this.snapshot?.stacks.find((s) => s.id === stack.id) ?? null;
   }
 }

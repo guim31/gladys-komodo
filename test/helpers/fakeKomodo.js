@@ -46,6 +46,12 @@ export class FakeKomodo {
     /** GetUpdate answers that stay InProgress before Complete */
     this.inProgressReads = 1;
     this.updates = new Map();
+    /** Executions recorded as Komodo does (ListUpdates). */
+    this.history = [];
+    /** Komodo's clock (the tests share theirs). */
+    this.now = () => Date.parse('2026-12-24T08:58:30Z');
+    /** Alerts recorded already resolved (state changes, image updates…). */
+    this.resolved = [];
     this.calls = [];
     this.fetch = this.fetch.bind(this);
     this.nextId = 0;
@@ -69,12 +75,40 @@ export class FakeKomodo {
     }
   }
 
+  /** An execution made in Komodo itself (its interface, a procedure). */
+  recordExecution(operation, name) {
+    this.history.push({
+      id: `upd${this.history.length}`,
+      operation,
+      start_ts: this.now(),
+      status: 'Complete',
+      success: true,
+      target: { type: 'Stack', id: this.stack(name).id },
+    });
+  }
+
+  /** An alert Komodo records already resolved. */
+  recordAlert(type, name, level = 'WARNING') {
+    this.nextId += 1;
+    const id = `6b2cdf00f6f4d55377891${String(this.nextId).padStart(3, '0')}`;
+    this.resolved.unshift({
+      _id: { $oid: id },
+      ts: this.now(),
+      resolved: true,
+      level,
+      target: { type: 'Stack', id: IDS.media },
+      data: { type, data: { id: IDS.media, name } },
+      resolved_ts: this.now(),
+    });
+    return id;
+  }
+
   openAlert(type, name, level = 'WARNING') {
     this.nextId += 1;
     const id = `6b2cdf00f6f4d55377890${String(this.nextId).padStart(3, '0')}`;
     this.alerts.unshift({
       _id: { $oid: id },
-      ts: 1798102700000 + this.nextId,
+      ts: this.now() + this.nextId,
       resolved: false,
       level,
       target: { type: 'Server', id: IDS.server },
@@ -113,8 +147,18 @@ export class FakeKomodo {
           return json(this.servers);
         case 'ListStacks':
           return json(this.stacks);
-        case 'ListAlerts':
-          return json({ alerts: this.alerts.filter((a) => !a.resolved), next_page: null });
+        case 'ListAlerts': {
+          const all = [...this.alerts, ...this.resolved].sort((a, b) => b.ts - a.ts);
+          const alerts = params.query?.resolved === false ? all.filter((a) => !a.resolved) : all;
+          return json({ alerts: alerts.slice(0, 100), next_page: null });
+        }
+        case 'ListUpdates': {
+          const query = params.query ?? {};
+          const updates = this.history.filter(
+            (u) => u.target.id === query['target.id'] && u.start_ts >= (query.start_ts?.$gte ?? 0),
+          );
+          return json({ updates, next_page: null });
+        }
         case 'GetUpdate': {
           const update = this.updates.get(params.id);
           if (!update) {
@@ -161,6 +205,14 @@ export class FakeKomodo {
       if (success) {
         stack.info.state = STATE_AFTER[type];
       }
+      this.history.push({
+        id,
+        operation: type,
+        start_ts: this.now(),
+        status: 'Complete',
+        success,
+        target: { type: 'Stack', id: stack.id },
+      });
       this.updates.set(id, { body, reads: this.inProgressReads });
       return json({ ...fixture('update-in-progress'), _id: { $oid: id }, operation: type });
     }
