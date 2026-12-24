@@ -30,6 +30,18 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration keeps: the configuration in Gladys (the address of Komodo
+Core, the API key and its secret, stored by Gladys as a secret field), and
+`/data/komodo-state.json` (the last state of each stack and the ids of the
+open alerts, to fire the scene triggers once). It only talks to Komodo Core,
+on the local network or through your reverse proxy, and never logs the key or
+its secret.
+
+The API key acts with the permissions of its Komodo user. The documentation
+advises a service user with Read only, plus Execute on the stacks Gladys may
+control, and stack control stays off until the user allows it.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+Komodo (see its [repository](https://github.com/moghtech/komodo/security)),
+and the other third-party services and devices.

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "6b2cde48f6f4d5537789da7e",
+    "type": "Server",
+    "name": "Local",
+    "template": false,
+    "tags": [],
+    "info": {
+      "state": "Ok",
+      "err": null,
+      "stats": {
+        "cpu_perc": 28.622448,
+        "load_average": {
+          "one": 1.19,
+          "five": 1.76,
+          "fifteen": 1.38
+        },
+        "mem_free_gb": 0.442413330078125,
+        "mem_used_gb": 8.561897277832031,
+        "mem_total_gb": 15.40195083618164,
+        "mem_buff_cache_gb": 6.723636627197266,
+        "mem_zfs_arc_gb": 0.0,
+        "swap_total_gb": 1.9999961853027344,
+        "swap_used_gb": 1.999847412109375,
+        "disk_total_gb": 467.8895797729492,
+        "disk_used_gb": 450.1579780578613,
+        "network_ingress_bytes": 2348.0,
+        "network_egress_bytes": 5665.0,
+        "polling_rate": "5-sec",
+        "refresh_ts": 1798102680001,
+        "refresh_list_ts": 0
+      },
+      "alerting_thresholds": {
+        "cpu_warning": 90.0,
+        "cpu_critical": 99.0,
+        "mem_warning": 75.0,
+        "mem_critical": 95.0,
+        "disk_warning": 75.0,
+        "disk_critical": 95.0
+      },
+      "core_count": 4,
+      "logical_core_count": 4,
+      "region": "",
+      "address": null,
+      "external_address": null,
+      "public_ip": null,
+      "send_unreachable_alerts": true,
+      "send_cpu_alerts": true,
+      "send_mem_alerts": true,
+      "send_disk_alerts": true,
+      "send_version_mismatch_alerts": true,
+      "version": "2.4.0",
+      "public_key": "MCowBQYDK2VuAyEAexampleexampleexampleexampleexample00=.examplefingerprintexampleexampleexample00=",
+      "attempted_public_key": null,
+      "terminals_disabled": false,
+      "container_terminals_disabled": false
+    }
+  }
+]

@@ -31,16 +31,20 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (src/app.js does the registering)
+src/app.js                        registers every SDK handler, returns the hub
+src/hub.js                        KomodoHub: own timer, states, transports, triggers, operations
+src/komodo/client.js              Komodo API: /read and /execute, errors by kind, Update followed
+src/komodo/model.js               answers -> servers, stacks, alerts; states and totals
+src/devices.js                    device blueprints (server, stack), feature values
+src/alerts.js                     Watcher: stack failures and new alerts, saved under /data
+src/store.js                      /data/komodo-state.json, atomic writes
+src/actions.js, scenes.js, widgets.js   manifest actions, scene actions, `overview` widget
+src/texts.js                      every message, four languages
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, fake Gladys of the SDK + fake Komodo (real answers)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +263,39 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Komodo (cette intégration)
+
+- **API** : RPC en POST JSON, `/read/<Type>` et `/execute/<Type>`, en-têtes `X-Api-Key` / `X-Api-Secret`.
+  Erreurs `{ error, trace }` : 401 clé ou secret refusé, 403 permission manquante (Execute sur la stack),
+  404 « Did not find any Stack matching … », 422 type inconnu. `GetVersion` exige aussi la clé.
+- **Limitation des connexions** : Komodo bloque une adresse après 5 authentifications refusées en 15 s
+  (`auth_rate_limit_*`, message « You have N attempts remaining »). Le hub ne relance jamais vite après un
+  401 (relance rapide seulement si Komodo est muet).
+- **Exécutions** : `/execute/*Stack` répond tout de suite une Update `InProgress` ; `GetUpdate { id }`
+  jusqu'à `Complete`, puis `success`. Échec d'un déploiement : `success: false`, l'étape en échec dans
+  `logs[].stage` (« Compose Pull » pour une image absente). Attente bornée à 100 s (action de scène ≤ 120 s).
+- **États de stack** (minuscules) : running, stopped, unhealthy (healthcheck en échec **ou** conteneurs
+  d'états mêlés), dead, restarting, deploying, down, unknown (serveur injoignable). Un seul conteneur
+  tué : `stopped` ; un sur deux : `unhealthy`. `unknown` et `deploying` ne sont ni une panne ni un
+  rétablissement (l'état d'avant est gardé).
+- **Alertes** : Komodo enregistre certaines alertes **déjà résolues** (StackStateChange, image à jour,
+  build/procédure en échec) : `ListAlerts { query: { resolved: false } }` ne les voit jamais. Le déclencheur
+  `new_alert` lit donc aussi la dernière page `ListAlerts {}` (ids + plus grand `ts` gardés sous /data).
+  Chaque ouverture est un nouveau document (nouvel id), mais CPU/mémoire/disque **montent de WARNING à
+  CRITICAL sur le même document** : niveau des alertes ouvertes suivi. Vérifié sur le banc : un conteneur
+  tué donne un StackStateChange résolu ; un arrêt lancé par Komodo lui-même n'en donne aucun. Alertes
+  enregistrées même sans Alerter configuré.
+- **Changement d'état lancé dans Komodo** (interface, procédure) : pas une panne. Avant de tirer
+  `stack_failed`, le hub demande `ListUpdates { query: { "target.type": "Stack", "target.id", start_ts:
+{ $gte: lecture précédente - 60 s } } }` (opérateurs de valeur permis aux non-admins). Contrepartie : un
+  plantage dans la minute et demie qui suit une exécution Komodo n'est pas annoncé.
+  Après un redémarrage de l'intégration, la fenêtre part du dernier `seenAt` enregistré de la stack. Un
+  arrêt de conteneur depuis la page du serveur (cible Server, pas Stack) n'est pas reconnu.
+- Une opération demandée par Gladys produit aussi un StackStateChange (résolu) au tick d'alerte suivant :
+  ignoré pour cette stack pendant l'opération et 3 min après.
+- Les identifiants Komodo (ObjectId) font l'identité des appareils, pas les noms.
+- Banc réel du 24/12/2026 : Core et Periphery 2.4.0, `mongo:7`, Periphery en connexion sortante
+  (`PERIPHERY_CORE_ADDRESS`, clés partagées dans un volume) vers un `docker:dind` isolé (socket partagé par un
+  volume, jamais celui de l'hôte), `KOMODO_JWT_SECRET` d'au moins 32 octets sinon Core refuse de démarrer.
+  Clé d'API : `POST /auth/login/LoginLocalUser` puis `/auth/manage/CreateApiKey` avec le JWT.

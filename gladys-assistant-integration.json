@@ -1,177 +1,904 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Komodo",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your Komodo servers and stacks in Gladys: state, usage, alerts, and redeploy a stack.",
+    "fr": "Vos serveurs et stacks Komodo dans Gladys : état, charge, alertes, et redéployer une stack.",
+    "de": "Deine Komodo-Server und -Stacks in Gladys: Zustand, Auslastung, Alarme, Stacks neu bereitstellen.",
+    "es": "Sus servidores y stacks de Komodo en Gladys: estado, uso, alertas y redesplegar una stack."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-komodo:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-komodo/main/cover.png",
+  "categories": ["servers"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Komodo Core",
+        "fr": "Votre Komodo Core",
+        "de": "Dein Komodo Core",
+        "es": "Su Komodo Core"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create an API key on your profile page in Komodo, then enter the address of Komodo Core, the key and its secret below.",
+        "fr": "Créez une clé d'API sur votre page de profil dans Komodo, puis saisissez ci-dessous l'adresse de Komodo Core, la clé et son secret.",
+        "de": "Erstelle einen API-Schlüssel auf deiner Profilseite in Komodo und gib unten die Adresse von Komodo Core, den Schlüssel und sein Secret ein.",
+        "es": "Cree una clave de API en su página de perfil de Komodo e introduzca abajo la dirección de Komodo Core, la clave y su secreto."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-komodo/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "url",
+      "type": "string",
       "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "Komodo Core address",
+        "fr": "Adresse de Komodo Core",
+        "de": "Adresse von Komodo Core",
+        "es": "Dirección de Komodo Core"
+      },
+      "placeholder": {
+        "en": "192.168.1.20:9120",
+        "fr": "192.168.1.20:9120",
+        "de": "192.168.1.20:9120",
+        "es": "192.168.1.20:9120"
+      },
+      "description": {
+        "en": "The address you open Komodo with in the browser (port 9120 by default).",
+        "fr": "L'adresse avec laquelle vous ouvrez Komodo dans le navigateur (port 9120 par défaut).",
+        "de": "Die Adresse, mit der du Komodo im Browser öffnest (standardmäßig Port 9120).",
+        "es": "La dirección con la que abre Komodo en el navegador (puerto 9120 por defecto)."
+      }
+    },
+    {
+      "key": "api_key",
+      "type": "string",
+      "required": false,
+      "label": {
+        "en": "API key",
+        "fr": "Clé d'API",
+        "de": "API-Schlüssel",
+        "es": "Clave de API"
+      },
+      "placeholder": {
+        "en": "K_…",
+        "fr": "K_…",
+        "de": "K_…",
+        "es": "K_…"
+      },
+      "description": {
+        "en": "The key of the API key (it starts with K_).",
+        "fr": "La clé de la clé d'API (elle commence par K_).",
+        "de": "Der Schlüssel des API-Schlüssels (er beginnt mit K_).",
+        "es": "La clave de la clave de API (empieza por K_)."
+      }
+    },
+    {
+      "key": "api_secret",
+      "type": "secret",
+      "required": false,
+      "label": {
+        "en": "API secret",
+        "fr": "Secret de l'API",
+        "de": "API-Secret",
+        "es": "Secreto de la API"
+      },
+      "description": {
+        "en": "The secret shown once when the key was created (it starts with S_).",
+        "fr": "Le secret affiché une seule fois à la création de la clé (il commence par S_).",
+        "de": "Das Secret, das beim Erstellen des Schlüssels einmal angezeigt wird (es beginnt mit S_).",
+        "es": "El secreto que se muestra una sola vez al crear la clave (empieza por S_)."
+      }
+    },
+    {
+      "key": "options",
+      "type": "section",
+      "label": {
+        "en": "Options",
+        "fr": "Options",
+        "de": "Optionen",
+        "es": "Opciones"
+      },
+      "description": {
+        "en": "Only the devices added to Gladys receive values; the scene triggers work for every stack and every alert.",
+        "fr": "Seuls les appareils ajoutés à Gladys reçoivent des valeurs ; les déclencheurs de scène fonctionnent pour toutes les stacks et toutes les alertes.",
+        "de": "Nur die zu Gladys hinzugefügten Geräte erhalten Werte; die Szenen-Auslöser funktionieren für alle Stacks und alle Alarme.",
+        "es": "Solo los dispositivos añadidos a Gladys reciben valores; los disparadores de escena funcionan para todas las stacks y todas las alertas."
+      }
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "required": false,
+      "default": "30",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often Komodo is read.",
+        "fr": "Fréquence de lecture de Komodo.",
+        "de": "Wie oft Komodo gelesen wird.",
+        "es": "Frecuencia de lectura de Komodo."
+      },
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
+      "key": "allow_control",
+      "type": "boolean",
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": false,
+      "label": {
+        "en": "Allow stack control",
+        "fr": "Autoriser le pilotage des stacks",
+        "de": "Stack-Steuerung erlauben",
+        "es": "Permitir el control de stacks"
+      },
+      "description": {
+        "en": "Lets scenes and the widget redeploy, start, stop and restart stacks (the key then needs Execute on them). Off: Gladys only reads Komodo.",
+        "fr": "Permet aux scènes et au widget de redéployer, démarrer, arrêter et redémarrer des stacks (la clé doit alors avoir Execute sur elles). Désactivé : Gladys ne fait que lire Komodo.",
+        "de": "Erlaubt Szenen und dem Widget, Stacks neu bereitzustellen, zu starten, zu stoppen und neu zu starten (der Schlüssel braucht dann Execute auf ihnen). Aus: Gladys liest Komodo nur.",
+        "es": "Permite a las escenas y al widget redesplegar, iniciar, detener y reiniciar stacks (la clave necesita entonces Execute en ellas). Desactivado: Gladys solo lee Komodo."
+      }
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "required": false,
+      "default": "fr",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
+      "description": {
+        "en": "Language of the feature names (set when a device is added), of the stack states and of the messages.",
+        "fr": "Langue des noms des fonctionnalités (fixés à l'ajout d'un appareil), des états des stacks et des messages.",
+        "de": "Sprache der Funktionsnamen (beim Hinzufügen eines Geräts festgelegt), der Stack-Zustände und der Meldungen.",
+        "es": "Idioma de los nombres de las funciones (fijados al añadir un dispositivo), de los estados de las stacks y de los mensajes."
+      },
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "English",
+            "de": "English",
+            "es": "English"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "Français",
+            "fr": "Français",
+            "de": "Français",
+            "es": "Français"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "Deutsch",
+            "fr": "Deutsch",
+            "de": "Deutsch",
+            "es": "Deutsch"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Español",
+            "fr": "Español",
+            "de": "Español",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads Komodo now and says what it found.",
+        "fr": "Lit Komodo maintenant et dit ce qu'il a trouvé.",
+        "de": "Liest Komodo jetzt und sagt, was gefunden wurde.",
+        "es": "Lee Komodo ahora y dice lo que ha encontrado."
+      },
+      "timeout_seconds": 45
+    }
+  ],
+  "widgets": [
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
+      "key": "overview",
+      "label": {
+        "en": "Komodo",
+        "fr": "Komodo",
+        "de": "Komodo",
+        "es": "Komodo"
+      },
+      "icon": "layers",
+      "description": {
+        "en": "Servers online, stacks running, open alerts, the stacks in trouble first, buttons for a stack.",
+        "fr": "Serveurs en ligne, stacks en marche, alertes, stacks en difficulté d'abord, boutons d'une stack.",
+        "de": "Server online, laufende Stacks, Alarme, Stacks mit Problemen zuerst, Schaltflächen eines Stacks.",
+        "es": "Servidores en línea, stacks en marcha, alertas, stacks con problemas primero, botones de una stack."
+      },
+      "settings": [
         {
-          "key": "device",
+          "key": "stack",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "required": false,
+          "label": {
+            "en": "Stack with buttons",
+            "fr": "Stack avec boutons",
+            "de": "Stack mit Schaltflächen",
+            "es": "Stack con botones"
+          },
+          "description": {
+            "en": "Shows Redeploy, Start or Stop and Restart for this stack, once stack control is allowed. Empty: no button.",
+            "fr": "Affiche Redéployer, Démarrer ou Arrêter et Redémarrer pour cette stack, si le pilotage est autorisé. Vide : aucun bouton.",
+            "de": "Zeigt Neu bereitstellen, Starten oder Stoppen und Neu starten für diesen Stack, wenn die Steuerung erlaubt ist. Leer: keine Schaltfläche.",
+            "es": "Muestra Redesplegar, Iniciar o Detener y Reiniciar para esta stack, si el control está permitido. Vacío: ningún botón."
+          }
+        },
+        {
+          "key": "show_list",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "label": {
+            "en": "Show the list of stacks",
+            "fr": "Afficher la liste des stacks",
+            "de": "Liste der Stacks anzeigen",
+            "es": "Mostrar la lista de stacks"
+          },
+          "description": {
+            "en": "The added stacks (all of them if none was added), the problems first.",
+            "fr": "Les stacks ajoutées (toutes si aucune ne l'est), les problèmes d'abord.",
+            "de": "Die hinzugefügten Stacks (alle, wenn keiner hinzugefügt ist), Probleme zuerst.",
+            "es": "Las stacks añadidas (todas si no hay ninguna), los problemas primero."
+          }
+        },
+        {
+          "key": "show_buttons",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "label": {
+            "en": "Show the stack buttons",
+            "fr": "Afficher les boutons de la stack",
+            "de": "Stack-Schaltflächen anzeigen",
+            "es": "Mostrar los botones de la stack"
+          }
+        },
+        {
+          "key": "show_refresh",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "label": {
+            "en": "Show the Refresh button",
+            "fr": "Afficher le bouton Actualiser",
+            "de": "Schaltfläche Aktualisieren anzeigen",
+            "es": "Mostrar el botón Actualizar"
+          }
         }
-      ]
+      ],
+      "action_timeout_seconds": 120
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "stack_failed",
+      "label": {
+        "en": "Stack failed",
+        "fr": "Stack en échec",
+        "de": "Stack fehlgeschlagen",
+        "es": "Stack con fallo"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A stack turns unhealthy, dead or restarting, or stops on its own after running (not the operations asked by Gladys).",
+        "fr": "Une stack passe en mauvaise santé, morte ou en redémarrage, ou s'arrête d'elle-même après avoir tourné (pas les opérations demandées par Gladys).",
+        "de": "Ein Stack wird fehlerhaft, tot oder startet neu, oder stoppt von selbst nach dem Laufen (nicht die von Gladys verlangten Vorgänge).",
+        "es": "Una stack pasa a mala salud, muerta o reiniciando, o se detiene sola tras estar en marcha (no las operaciones pedidas por Gladys)."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "stack",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          },
+          "description": {
+            "en": "A stack device. Empty: every stack.",
+            "fr": "Un appareil stack. Vide : toutes les stacks.",
+            "de": "Ein Stack-Gerät. Leer: alle Stacks.",
+            "es": "Un dispositivo stack. Vacío: todas las stacks."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "stack_name",
+          "type": "string",
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "server_name",
+          "type": "string",
+          "label": {
+            "en": "Server",
+            "fr": "Serveur",
+            "de": "Server",
+            "es": "Servidor"
+          }
+        }
+      ]
+    },
+    {
+      "key": "new_alert",
+      "label": {
+        "en": "New Komodo alert",
+        "fr": "Nouvelle alerte Komodo",
+        "de": "Neuer Komodo-Alarm",
+        "es": "Nueva alerta de Komodo"
+      },
+      "description": {
+        "en": "Komodo raises an alert (server unreachable, CPU, memory or disk too high, stack unhealthy, update available…), or one rises to critical.",
+        "fr": "Komodo lève une alerte (serveur injoignable, processeur, mémoire ou disque trop haut, stack en mauvaise santé, mise à jour…), ou une passe en critique.",
+        "de": "Komodo meldet einen Alarm (Server nicht erreichbar, CPU, Speicher oder Festplatte zu hoch, Stack fehlerhaft, Update …), oder einer wird kritisch.",
+        "es": "Komodo lanza una alerta (servidor inaccesible, CPU, memoria o disco altos, stack con mala salud, actualización…), o una pasa a crítica."
+      },
+      "fields": [
+        {
+          "key": "alert_type",
+          "type": "select",
+          "label": {
+            "en": "Alert type",
+            "fr": "Type d'alerte",
+            "de": "Alarmtyp",
+            "es": "Tipo de alerta"
+          },
+          "description": {
+            "en": "Empty: every type.",
+            "fr": "Vide : tous les types.",
+            "de": "Leer: alle Typen.",
+            "es": "Vacío: todos los tipos."
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "ServerUnreachable",
+              "label": {
+                "en": "Server unreachable",
+                "fr": "Serveur injoignable",
+                "de": "Server nicht erreichbar",
+                "es": "Servidor inaccesible"
+              }
+            },
+            {
+              "value": "ServerCpu",
+              "label": {
+                "en": "High CPU usage",
+                "fr": "Processeur très sollicité",
+                "de": "Hohe CPU-Last",
+                "es": "Uso de CPU elevado"
+              }
+            },
+            {
+              "value": "ServerMem",
+              "label": {
+                "en": "High memory usage",
+                "fr": "Mémoire presque pleine",
+                "de": "Hohe Speicherauslastung",
+                "es": "Uso de memoria elevado"
+              }
+            },
+            {
+              "value": "ServerDisk",
+              "label": {
+                "en": "Disk almost full",
+                "fr": "Disque presque plein",
+                "de": "Festplatte fast voll",
+                "es": "Disco casi lleno"
+              }
+            },
+            {
+              "value": "ServerDockerUnavailable",
+              "label": {
+                "en": "Docker unavailable",
+                "fr": "Docker indisponible",
+                "de": "Docker nicht verfügbar",
+                "es": "Docker no disponible"
+              }
+            },
+            {
+              "value": "StackStateChange",
+              "label": {
+                "en": "Stack state changed",
+                "fr": "État de stack changé",
+                "de": "Stack-Zustand geändert",
+                "es": "Estado de stack cambiado"
+              }
+            },
+            {
+              "value": "StackUnhealthy",
+              "label": {
+                "en": "Stack unhealthy",
+                "fr": "Stack en mauvaise santé",
+                "de": "Stack fehlerhaft",
+                "es": "Stack con mala salud"
+              }
+            },
+            {
+              "value": "StackImageUpdateAvailable",
+              "label": {
+                "en": "Stack update available",
+                "fr": "Mise à jour de stack disponible",
+                "de": "Stack-Update verfügbar",
+                "es": "Actualización de stack disponible"
+              }
+            },
+            {
+              "value": "StackAutoUpdated",
+              "label": {
+                "en": "Stack updated automatically",
+                "fr": "Stack mise à jour automatiquement",
+                "de": "Stack automatisch aktualisiert",
+                "es": "Stack actualizada automáticamente"
+              }
+            },
+            {
+              "value": "ContainerStateChange",
+              "label": {
+                "en": "Container state changed",
+                "fr": "État de conteneur changé",
+                "de": "Container-Zustand geändert",
+                "es": "Estado de contenedor cambiado"
+              }
+            },
+            {
+              "value": "ContainerUnhealthy",
+              "label": {
+                "en": "Container unhealthy",
+                "fr": "Conteneur en mauvaise santé",
+                "de": "Container fehlerhaft",
+                "es": "Contenedor con mala salud"
+              }
+            },
+            {
+              "value": "BuildFailed",
+              "label": {
+                "en": "Build failed",
+                "fr": "Build en échec",
+                "de": "Build fehlgeschlagen",
+                "es": "Build fallido"
+              }
+            },
+            {
+              "value": "ProcedureFailed",
+              "label": {
+                "en": "Procedure failed",
+                "fr": "Procédure en échec",
+                "de": "Prozedur fehlgeschlagen",
+                "es": "Procedimiento fallido"
+              }
+            },
+            {
+              "value": "ActionFailed",
+              "label": {
+                "en": "Action failed",
+                "fr": "Action en échec",
+                "de": "Aktion fehlgeschlagen",
+                "es": "Acción fallida"
+              }
+            }
+          ]
+        },
+        {
+          "key": "level",
+          "type": "select",
+          "label": {
+            "en": "Level",
+            "fr": "Niveau",
+            "de": "Stufe",
+            "es": "Nivel"
+          },
+          "description": {
+            "en": "Empty: every level.",
+            "fr": "Vide : tous les niveaux.",
+            "de": "Leer: alle Stufen.",
+            "es": "Vacío: todos los niveles."
+          },
+          "options": [
+            {
+              "value": "WARNING",
+              "label": {
+                "en": "Warning",
+                "fr": "Avertissement",
+                "de": "Warnung",
+                "es": "Advertencia"
+              }
+            },
+            {
+              "value": "CRITICAL",
+              "label": {
+                "en": "Critical",
+                "fr": "Critique",
+                "de": "Kritisch",
+                "es": "Crítico"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "alert_type",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Alert type",
+            "fr": "Type d'alerte",
+            "de": "Alarmtyp",
+            "es": "Tipo de alerta"
+          }
+        },
+        {
+          "key": "level",
+          "type": "string",
+          "label": {
+            "en": "Level",
+            "fr": "Niveau",
+            "de": "Stufe",
+            "es": "Nivel"
+          }
+        },
+        {
+          "key": "target_name",
+          "type": "string",
+          "label": {
+            "en": "Resource",
+            "fr": "Ressource",
+            "de": "Ressource",
+            "es": "Recurso"
+          }
+        },
+        {
+          "key": "description",
+          "type": "string",
+          "label": {
+            "en": "Description",
+            "fr": "Description",
+            "de": "Beschreibung",
+            "es": "Descripción"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "deploy_stack",
+      "label": {
+        "en": "Redeploy a stack",
+        "fr": "Redéployer une stack",
+        "de": "Stack neu bereitstellen",
+        "es": "Redesplegar una stack"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Deploys the chosen stack again (pulls its images when set so in Komodo). Needs stack control allowed.",
+        "fr": "Redéploie la stack choisie (tire ses images si Komodo est réglé ainsi). Demande le pilotage autorisé.",
+        "de": "Stellt den gewählten Stack neu bereit (zieht seine Images, wenn Komodo so eingestellt ist). Braucht die erlaubte Steuerung.",
+        "es": "Vuelve a desplegar la stack elegida (descarga sus imágenes si Komodo está configurado así). Requiere el control permitido."
+      },
+      "timeout_seconds": 120,
       "fields": [
         {
-          "key": "device",
+          "key": "stack",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "required": true,
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          },
+          "description": {
+            "en": "A stack device of this integration.",
+            "fr": "Un appareil stack de cette intégration.",
+            "de": "Ein Stack-Gerät dieser Integration.",
+            "es": "Un dispositivo stack de esta integración."
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "stack_name",
+          "type": "string",
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          }
         }
       ]
-    }
-  ],
-  "widgets": [
+    },
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "start_stack",
+      "label": {
+        "en": "Start a stack",
+        "fr": "Démarrer une stack",
+        "de": "Stack starten",
+        "es": "Iniciar una stack"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Starts the containers of the chosen stack. Needs stack control allowed.",
+        "fr": "Démarre les conteneurs de la stack choisie. Demande le pilotage autorisé.",
+        "de": "Startet die Container des gewählten Stacks. Braucht die erlaubte Steuerung.",
+        "es": "Inicia los contenedores de la stack elegida. Requiere el control permitido."
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "stack",
+          "type": "select",
+          "source": "devices",
+          "required": true,
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          },
+          "description": {
+            "en": "A stack device of this integration.",
+            "fr": "Un appareil stack de cette intégration.",
+            "de": "Ein Stack-Gerät dieser Integration.",
+            "es": "Un dispositivo stack de esta integración."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "stack_name",
+          "type": "string",
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "stop_stack",
+      "label": {
+        "en": "Stop a stack",
+        "fr": "Arrêter une stack",
+        "de": "Stack stoppen",
+        "es": "Detener una stack"
+      },
+      "description": {
+        "en": "Stops the containers of the chosen stack. Needs stack control allowed.",
+        "fr": "Arrête les conteneurs de la stack choisie. Demande le pilotage autorisé.",
+        "de": "Stoppt die Container des gewählten Stacks. Braucht die erlaubte Steuerung.",
+        "es": "Detiene los contenedores de la stack elegida. Requiere el control permitido."
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "stack",
+          "type": "select",
+          "source": "devices",
+          "required": true,
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          },
+          "description": {
+            "en": "A stack device of this integration.",
+            "fr": "Un appareil stack de cette intégration.",
+            "de": "Ein Stack-Gerät dieser Integration.",
+            "es": "Un dispositivo stack de esta integración."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "stack_name",
+          "type": "string",
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "restart_stack",
+      "label": {
+        "en": "Restart a stack",
+        "fr": "Redémarrer une stack",
+        "de": "Stack neu starten",
+        "es": "Reiniciar una stack"
+      },
+      "description": {
+        "en": "Restarts the containers of the chosen stack. Needs stack control allowed.",
+        "fr": "Redémarre les conteneurs de la stack choisie. Demande le pilotage autorisé.",
+        "de": "Startet die Container des gewählten Stacks neu. Braucht die erlaubte Steuerung.",
+        "es": "Reinicia los contenedores de la stack elegida. Requiere el control permitido."
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "stack",
+          "type": "select",
+          "source": "devices",
+          "required": true,
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          },
+          "description": {
+            "en": "A stack device of this integration.",
+            "fr": "Un appareil stack de cette intégration.",
+            "de": "Ein Stack-Gerät dieser Integration.",
+            "es": "Un dispositivo stack de esta integración."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "stack_name",
+          "type": "string",
+          "label": {
+            "en": "Stack",
+            "fr": "Stack",
+            "de": "Stack",
+            "es": "Stack"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "_id": {
+    "$oid": "6b2cdea2f6f4d5537789daaa"
+  },
+  "operation": "StopStack",
+  "start_ts": 1798102690016,
+  "success": true,
+  "operator": "6b2cde48f6f4d5537789da82",
+  "target": {
+    "type": "Stack",
+    "id": "6b2cde77f6f4d5537789da9a"
+  },
+  "logs": [
+    {
+      "stage": "Compose Command",
+      "command": "docker compose -p worker stop",
+      "stdout": "",
+      "stderr": " Container worker-job-1 Stopping \n Container worker-job-1 Stopped \n",
+      "success": true,
+      "start_ts": 1798102690020,
+      "end_ts": 1798102700456
+    }
+  ],
+  "end_ts": 1798102700523,
+  "status": "Complete",
+  "no_op": false
+}

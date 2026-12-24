@@ -1,0 +1,54 @@
+{
+  "alerts": [
+    {
+      "_id": {
+        "$oid": "6b2cde93f6f4d5537789daa7"
+      },
+      "ts": 1798102675000,
+      "resolved": false,
+      "level": "CRITICAL",
+      "target": {
+        "type": "Stack",
+        "id": "6b2cde77f6f4d5537789da9c"
+      },
+      "data": {
+        "type": "StackUnhealthy",
+        "data": {
+          "id": "6b2cde77f6f4d5537789da9c",
+          "name": "sick",
+          "server_id": "6b2cde48f6f4d5537789da7e",
+          "server_name": "Local",
+          "swarm_id": null,
+          "swarm_name": null,
+          "services": ["app"]
+        }
+      },
+      "resolved_ts": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cde52f6f4d5537789da8d"
+      },
+      "ts": 1798102610000,
+      "resolved": false,
+      "level": "CRITICAL",
+      "target": {
+        "type": "Server",
+        "id": "6b2cde48f6f4d5537789da7e"
+      },
+      "data": {
+        "type": "ServerDisk",
+        "data": {
+          "id": "6b2cde48f6f4d5537789da7e",
+          "name": "Local",
+          "region": null,
+          "path": "/etc/hostname",
+          "used_gb": 450.0259780883789,
+          "total_gb": 467.8895797729492
+        }
+      },
+      "resolved_ts": null
+    }
+  ],
+  "next_page": null
+}

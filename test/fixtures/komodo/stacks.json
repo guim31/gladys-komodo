@@ -1,0 +1,116 @@
+[
+  {
+    "id": "6b2cde77f6f4d5537789da98",
+    "type": "Stack",
+    "name": "media",
+    "template": false,
+    "tags": [],
+    "info": {
+      "swarm_id": "",
+      "swarm_name": "",
+      "server_id": "6b2cde48f6f4d5537789da7e",
+      "server_name": "Local",
+      "files_on_host": false,
+      "file_contents": true,
+      "linked_repo": "",
+      "linked_repo_name": "",
+      "git_provider": "github.com",
+      "repo": "",
+      "branch": "main",
+      "repo_link": "https://github.com//tree/main",
+      "state": "running",
+      "status": "running(2)",
+      "services": [
+        {
+          "service": "helper",
+          "image": "mirror.gcr.io/library/busybox:1.37",
+          "latest_image": null,
+          "update_available": false
+        },
+        {
+          "service": "web",
+          "image": "mirror.gcr.io/library/busybox:1.37",
+          "latest_image": null,
+          "update_available": false
+        }
+      ],
+      "auto_update_all_services": false,
+      "project_missing": false,
+      "missing_files": [],
+      "deployed_hash": null,
+      "latest_hash": null
+    }
+  },
+  {
+    "id": "6b2cde77f6f4d5537789da9c",
+    "type": "Stack",
+    "name": "sick",
+    "template": false,
+    "tags": [],
+    "info": {
+      "swarm_id": "",
+      "swarm_name": "",
+      "server_id": "6b2cde48f6f4d5537789da7e",
+      "server_name": "Local",
+      "files_on_host": false,
+      "file_contents": true,
+      "linked_repo": "",
+      "linked_repo_name": "",
+      "git_provider": "github.com",
+      "repo": "",
+      "branch": "main",
+      "repo_link": "https://github.com//tree/main",
+      "state": "unhealthy",
+      "status": "running(1)",
+      "services": [
+        {
+          "service": "app",
+          "image": "mirror.gcr.io/library/busybox:1.37",
+          "latest_image": null,
+          "update_available": false
+        }
+      ],
+      "auto_update_all_services": false,
+      "project_missing": false,
+      "missing_files": [],
+      "deployed_hash": null,
+      "latest_hash": null
+    }
+  },
+  {
+    "id": "6b2cde77f6f4d5537789da9a",
+    "type": "Stack",
+    "name": "worker",
+    "template": false,
+    "tags": [],
+    "info": {
+      "swarm_id": "",
+      "swarm_name": "",
+      "server_id": "6b2cde48f6f4d5537789da7e",
+      "server_name": "Local",
+      "files_on_host": false,
+      "file_contents": true,
+      "linked_repo": "",
+      "linked_repo_name": "",
+      "git_provider": "github.com",
+      "repo": "",
+      "branch": "main",
+      "repo_link": "https://github.com//tree/main",
+      "state": "running",
+      "status": "running(1)",
+      "services": [
+        {
+          "service": "job",
+          "image": "mirror.gcr.io/library/busybox:1.37",
+          "latest_image": null,
+          "update_available": false
+        }
+      ],
+      "auto_update_all_services": false,
+      "project_missing": false,
+      "missing_files": [],
+      "deployed_hash": null,
+      "latest_hash": null
+    }
+  }
+]
