@@ -1,0 +1,17 @@
+{
+  "_id": {
+    "$oid": "6b2cdea2f6f4d5537789daaa"
+  },
+  "operation": "StopStack",
+  "start_ts": 1798102690016,
+  "success": true,
+  "operator": "6b2cde48f6f4d5537789da82",
+  "target": {
+    "type": "Stack",
+    "id": "6b2cde77f6f4d5537789da9a"
+  },
+  "logs": [],
+  "end_ts": null,
+  "status": "InProgress",
+  "no_op": false
+}

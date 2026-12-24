@@ -1,77 +1,150 @@
+// -----------------------------------------------------------------------------
+// The `overview` widget: valid content in the core vocabulary in every
+// language, the problems first, the buttons of the chosen stack (only once
+// stack control is allowed), and the actions behind them.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { WIDGET_KEY } from '../src/hub.js';
+import { baseConfig, createDevices, createWorld, stackId } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function world(t, options) {
+  const result = await createWorld(options);
+  t.after(() => result.app.stop());
+  return result;
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+const content = async (w, settings = {}, language = 'en') => {
+  const ack = await w.fake.widgetGet(WIDGET_KEY, { settings, language });
+  assert.equal(ack.success, true, JSON.stringify(ack.error));
+  assert.deepEqual(validateWidgetContent(ack.data.content), []);
+  return ack.data.content;
+};
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+test('valid in every language, within the budget of the core', async (t) => {
+  const w = await world(t);
+  for (const language of ['en', 'fr', 'de', 'es']) {
+    const c = await content(w, { stack: stackId(w.gladys, 'media') }, language);
+    assert.equal(c.components.length, 8);
+    assert.ok(c.components.filter((x) => x.type === 'text').length <= 2);
+    assert.equal(c.components.filter((x) => x.type === 'button').length, 4);
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the tiles, then the stacks with the problems first', async (t) => {
+  const w = await world(t);
+  w.komodo.setStackState('worker', 'stopped');
+  await w.hub.pollNow();
+  const c = await content(w);
+  const [servers, stacks, alerts, status] = c.components;
+  assert.equal(servers.value, '1/1');
+  assert.equal(stacks.value, '1/3');
+  assert.equal(stacks.color, 'danger');
+  assert.equal(alerts.value, 2);
+  assert.deepEqual(
+    status.items.map((item) => [item.label, item.value, item.color]),
+    [
+      ['sick', 'Unhealthy', 'danger'],
+      ['worker', 'Stopped', 'neutral'],
+      ['media', 'Running', 'success'],
+    ],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+  // No button without a chosen stack: only Refresh.
+  assert.deepEqual(
+    c.components.filter((x) => x.type === 'button').map((x) => x.action.key),
+    ['refresh'],
   );
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('once stacks are added, only they are listed, under their Gladys name', async (t) => {
+  const w = await world(t);
+  await createDevices(w, (d) => d.name === 'media');
+  const media = w.fake.devices.find((d) => d.name === 'media');
+  await w.fake.deviceUpdated({ ...media, name: 'Jellyfin' });
+  const c = await content(w);
+  const status = c.components.find((x) => x.type === 'status');
+  assert.deepEqual(
+    status.items.map((item) => item.label),
+    ['Jellyfin'],
+  );
+});
+
+test('the chosen stack gets Redeploy, Stop and Restart, confirmed, and they act', async (t) => {
+  const w = await world(t);
+  const stack = stackId(w.gladys, 'worker');
+  let c = await content(w, { stack });
+  let buttons = c.components.filter((x) => x.type === 'button');
+  assert.deepEqual(
+    buttons.map((b) => [b.label, b.action.key, b.action.confirm === true]),
+    [
+      ['Redeploy', 'deploy', true],
+      ['Stop', 'stop', true],
+      ['Restart', 'restart', true],
+      ['Refresh', 'refresh', false],
+    ],
+  );
+  const stop = await w.fake.widgetAction(WIDGET_KEY, 'stop', buttons[1].action.params, {
+    settings: { stack },
+  });
+  assert.equal(stop.success, true, JSON.stringify(stop.error));
+  assert.equal(stop.data.message.en, 'worker: stopped');
+  c = await content(w, { stack });
+  buttons = c.components.filter((x) => x.type === 'button');
+  assert.equal(buttons[1].action.key, 'start');
+
+  w.komodo.failExecutions = true;
+  const failed = await w.fake.widgetAction(WIDGET_KEY, 'start', { stack }, {});
+  assert.equal(failed.success, false);
+  assert.match(failed.error.fr, /échec/);
+  const refresh = await w.fake.widgetAction(WIDGET_KEY, 'refresh', {}, {});
+  assert.equal(refresh.success, true);
+});
+
+test('without stack control, no stack button', async (t) => {
+  const w = await world(t, { config: baseConfig({ allow_control: false }) });
+  const c = await content(w, { stack: stackId(w.gladys, 'worker') });
+  assert.deepEqual(
+    c.components.filter((x) => x.type === 'button').map((x) => x.action.key),
+    ['refresh'],
+  );
+});
+
+test('every block can be hidden', async (t) => {
+  const w = await world(t);
+  const c = await content(w, {
+    stack: stackId(w.gladys, 'media'),
+    show_list: false,
+    show_buttons: false,
+    show_refresh: false,
+  });
+  assert.deepEqual(
+    c.components.map((x) => x.type),
+    ['value', 'value', 'value'],
+  );
+});
+
+test('not configured, or Komodo silent: said in words', async (t) => {
+  const empty = await world(t, { config: {} });
+  assert.match((await content(empty)).components[0].text, /Enter the address/);
+  const w = await world(t);
+  w.komodo.failure = 'down';
+  await w.hub.pollNow();
+  const c = await content(w, {}, 'fr');
+  assert.equal(c.components[1].text, 'Komodo : Komodo Core ne répond pas');
+});
+
+test('Refresh fails in red when Komodo does not answer, or for an unknown key', async (t) => {
+  const w = await world(t);
+  w.komodo.failure = 'down';
+  const ack = await w.fake.widgetAction(WIDGET_KEY, 'refresh', {}, {});
+  assert.equal(ack.success, false);
+  assert.equal(ack.error.fr, 'Komodo : Komodo Core ne répond pas');
+  const unknown = await w.fake.widgetAction(WIDGET_KEY, 'dance', {}, {});
+  assert.equal(unknown.success, false);
+  assert.ok(unknown.error.de);
+  const empty = await world(t, { config: {} });
+  const none = await empty.fake.widgetAction(WIDGET_KEY, 'refresh', {}, {});
+  assert.equal(none.success, false);
 });

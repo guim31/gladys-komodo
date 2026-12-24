@@ -1,61 +1,153 @@
-# Demo Devices Template
+# Komodo
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+This integration brings **[Komodo](https://komo.do)** — the open-source tool
+that manages your servers, Docker Compose stacks and deployments — into
+Gladys: one device per server (online, CPU, memory, disk) and one per stack
+(its state, running, update available), the stacks and alerts you choose.
+Scenes can react when a stack fails or when Komodo opens an alert, and — once
+you allow it — redeploy, start, stop or restart a stack; a dashboard widget
+shows the whole homelab at a glance.
 
-## What you get
+It talks to the **API of Komodo Core** on your local network, with an API key;
+nothing goes through the cloud.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+Tested against a real Komodo 2.4 (Core, Periphery and MongoDB in containers,
+with test stacks): the lists, the four operations, a container killed behind
+Komodo's back, a failing healthcheck, a server cut off, a wrong key, a key
+without the Execute permission, a deploy that fails and Komodo Core stopped.
+Developed without a real Gladys instance: feedback welcome on
+[the issues](https://github.com/guim31/gladys-komodo/issues).
 
-## Configuration
+## What you need
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+- Gladys Assistant 5.1.0 or later.
+- Komodo 1.17 or later (2.x tested), its Core reachable from the Gladys
+  machine (port 9120 by default, or behind your reverse proxy).
+- An API key of a Komodo user. Read permission on the servers and stacks is
+  enough to follow them; controlling stacks needs **Execute** on them.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## Getting started
 
-## Actions
+### 1. Create an API key
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+In Komodo, open your profile page (your user name, top right) and create an
+**API key**. Komodo shows a **key** (it starts with `K_`) and a **secret** (it
+starts with `S_`) — the secret only once: copy both.
 
-## Scenes
+For a key that can only read, create a **service user** in Komodo (Settings →
+Users), give it Read on the servers and stacks to follow, and create its key
+there; add Execute on the stacks Gladys may control.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+### 2. Configure the integration
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+In Gladys, **Integrations → Komodo → Configuration**:
+
+- **Komodo Core address**: the address you open Komodo with, e.g.
+  `192.168.1.20:9120` (port 9120 when omitted) or
+  `https://komodo.example.com`;
+- **API key** and **API secret**;
+- **Refresh interval**: 30 seconds by default;
+- **Allow stack control**: off by default — Gladys then only reads Komodo.
+  Turn it on to let scenes and the widget redeploy, start, stop and restart
+  stacks;
+- **Language of the names**: the language of the feature names, of the stack
+  states and of the messages.
+
+**Test the connection** reads Komodo and says what it found.
+
+### 3. Add the devices
+
+In the **Discovery** tab, add the servers and the stacks to follow. They are
+identified by their Komodo id: renamed in Komodo, they keep their device and
+their history. A stack deleted and created again is a new device.
+
+## The devices
+
+### Servers
+
+- **Online**: 1 while Komodo reaches the Periphery of the server;
+- **CPU**, **Memory**, **Disk**: the usage in percent, as Komodo measures it
+  (every disk Periphery watches combined).
+
+### Stacks
+
+- **State**: the state Komodo gives — Running, Stopped, Unhealthy (a
+  healthcheck failing, or its containers in a mix of states), Dead,
+  Restarting, Down (not deployed), Unknown (its server unreachable)…
+- **Running**: 1 when every container of the stack runs;
+- **Update available**: 1 when Komodo found a newer image for one of its
+  services (only when "Poll for updates" is on for the stack in Komodo).
+
+A stack whose server Komodo cannot reach, or that was deleted, shows as
+unreachable.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+The **Komodo** widget shows the servers online, the stacks running and the
+open alerts, then the stacks — the added ones, all of them when none is added
+— with the problems first. Once **Allow stack control** is on, choose a stack
+in its settings to get **Redeploy**, **Start** or **Stop**, and **Restart**
+buttons for it (Gladys asks for a confirmation first); **Refresh** reads Komodo
+again. The list and each button can be hidden.
+
+## Scenes
+
+### Triggers
+
+- **Stack failed**: a stack turns unhealthy, dead or restarting, or a running
+  stack stops on its own (its only container crashed). An operation asked by
+  Gladys fires nothing. Can be limited to one stack device. Variables: stack,
+  state, server.
+- **Komodo alert opened**: Komodo opens an alert — server unreachable, CPU,
+  memory or disk above its thresholds, stack unhealthy, update available,
+  failed build or procedure… Can be limited to one type and one level
+  (warning or critical). Variables: alert type, level, resource and a ready
+  to send description.
+
+The alerts are the ones Komodo opens: their thresholds and the resources that
+send them are set in Komodo. The stacks and alerts are followed whether their
+devices are added or not.
+
+### Actions
+
+Available once **Allow stack control** is on:
+
+- **Redeploy a stack**: deploys it again (pulls its images when the stack is
+  set so in Komodo);
+- **Start a stack**, **Stop a stack**, **Restart a stack**.
+
+The action waits until Komodo completes it (100 seconds at most; beyond, it
+goes on in Komodo). The outputs are the stack name and its state afterwards.
+A failure (Komodo reports an error, missing Execute permission…) stops in red
+with the reason.
+
+### Scene ideas
+
+- Notify me with the stack name when a stack fails.
+- Send me the description of every critical Komodo alert.
+- Redeploy the media stack every Sunday night, to apply the new images.
+- Restart the stack of the home automation bridge when its Komodo alert opens.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **Komodo Core does not answer**: check the address from the Gladys machine
+  (the port 9120 must be open to it, or use the address of your reverse
+  proxy).
+- **API key or secret refused**: the key was deleted, has expired, or the
+  secret is wrong. Komodo blocks an address for a few seconds after five
+  refused attempts: the integration does not retry before the next refresh.
+- **No stack or no server**: the user of the key does not have Read on them.
+- **The user of the API key lacks the permission**: give it Execute on the
+  stack, in Komodo.
+- **Komodo reports a failure**: the execution ran and failed; its log is in
+  the Updates of the stack in Komodo.
+- **Logs**: set `LOG_LEVEL=debug` on the integration to see every read.
+
+## Limits
+
+- One Komodo Core per integration.
+- Deployments (single containers), builds, repos and procedures are not
+  devices; their alerts still reach the **Komodo alert opened** trigger.
+- Swarm stacks are listed, without per-node details.
+- Each refresh sends four small requests to Komodo Core.
+- Not affiliated with the Komodo project or its authors.

@@ -1,45 +1,104 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
+// Integration configuration: defaults (they mirror the `default` values of the
+// manifest `config_schema`, see test/manifest.test.js) and normalization, so
+// the rest of the code never deals with strings, blanks or `undefined`.
 //
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// One Komodo Core: its address, an API key and its secret (created on the
+// profile page of Komodo), the interval of the reads, whether Gladys may
+// deploy, start, stop and restart stacks, and the language of the texts sent
+// by the container.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+// The port of Komodo Core in its compose files.
+export const DEFAULT_PORT = 9120;
+
+// Refresh intervals offered in the configuration, in seconds.
+export const POLL_INTERVALS = ['15', '30', '60', '120', '300'];
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  url: '',
+  api_key: '',
+  api_secret: '',
+  poll_interval: '30',
+  allow_control: false,
+  language: 'fr',
 };
 
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * Parse the address typed by the user: a bare host or IP (`192.0.2.10`, HTTP
+ * and port 9120 added), `host:port`, or a full `http(s)://` URL (a reverse
+ * proxy with TLS, a path kept). Credentials in the address are refused: they
+ * would end up in the logs and the messages.
+ * @param {unknown} raw
+ * @returns {string|null} `http(s)://host[:port][/path]`, null when unusable
+ */
+export function parseUrl(raw) {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const text = raw.trim();
+  if (!text) {
+    return null;
+  }
+  const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text);
+  let url;
+  try {
+    url = new URL(hasScheme ? text : `http://${text}`);
+  } catch {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) {
+    return null;
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    return null;
+  }
+  if (url.hostname === '0.0.0.0') {
+    return null;
+  }
+  if (!hasScheme && !url.port) {
+    url.port = String(DEFAULT_PORT);
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}
+
+/** Host part shown in the logs (no scheme). */
+export const hostOf = (url) => url.replace(/^https?:\/\//, '');
+
+const isTrue = (value) => value === true || value === 'true' || value === 1 || value === '1';
+
+/**
+ * @param {Record<string, unknown>} raw the configuration returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const text = (key) => (typeof source[key] === 'string' ? source[key].trim() : '');
+  const pick = (key, list) => {
+    const value = source[key] === undefined || source[key] === null ? '' : String(source[key]);
+    return list.includes(value) ? value : DEFAULT_CONFIG[key];
+  };
+
+  const problems = [];
+  const typedUrl = text('url');
+  const url = parseUrl(typedUrl);
+  if (typedUrl && !url) {
+    problems.push('invalidUrl');
+  }
+  const apiKey = text('api_key');
+  const apiSecret = text('api_secret');
+  if (url && (!apiKey || !apiSecret)) {
+    problems.push('noKey');
+  }
+
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    url,
+    apiKey,
+    apiSecret,
+    problems,
+    pollIntervalMs: Number(pick('poll_interval', POLL_INTERVALS)) * 1000,
+    allowControl: isTrue(source.allow_control),
+    language: LANGUAGES.includes(source.language) ? source.language : DEFAULT_CONFIG.language,
   };
 }
